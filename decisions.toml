@@ -112,3 +112,12 @@ claims = [
 body = """
 A project's gloss.toml overrides the user's global one, and --config overrides both.
 """
+
+[[rule]]
+id = "D-0008"
+title = "Config refuses undecoded keys"
+paths = ["src/config/config.go"]
+claims = [{ op = "contains", value = "meta.Undecoded()" }]
+body = """
+src/config decodes gloss.toml with BurntSushi/toml and refuses any key the types did not decode, so a misspelled key fails instead of being ignored.
+"""
