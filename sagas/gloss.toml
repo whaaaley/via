@@ -147,6 +147,34 @@ saga = "commit"
 id = "c5"
 
 [[step]]
+id = "output"
+label = "Output filter"
+goal = "Write into README.md, its man page and PLAN.md the contract for a per-target output filter: an optional output argv in via.toml run without a shell, reading the target stdout and writing via stdout, so one target streaming its own event format (such as agy --output-format stream-json through jq) prints the same normalized lines as another, with stderr and stdin passed straight through, a defined exit status when the target or the filter fails, a missing filter executable refused with exit 2, --dry-run showing the filter argv, target --help listing it, and an example normalizing two different tools to the same lines"
+check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && grep -qF \"output = [\" README.md && grep -qiF \"output\" PLAN.md" }
+
+[[step]]
+goal = "Review the output filter contract with the reviewer agent: it stays general-purpose with no tool named in code, the pipe, exit status and refusal rules are unambiguous, and the example normalizes two tools to the same lines; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+id = "c8"
+
+[[step]]
+goal = "Present the output filter design to the user in chat with its via.toml example, apply any changes they ask for, then run saga advance and wait for their sign-off before writing code"
+check = { gate = "user_review" }
+id = "c9"
+
+[[step]]
+saga = "tdd"
+id = "c10"
+
+[[step]]
+saga = "decisions"
+id = "c11"
+
+[[step]]
+saga = "commit"
+id = "c12"
+
+[[step]]
 id = "readme"
 label = "README and SKILL"
 saga = "readme"

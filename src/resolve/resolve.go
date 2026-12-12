@@ -1,0 +1,70 @@
+package resolve
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/whaaaley/via/src/config"
+)
+
+type UnknownFlagError struct {
+	Target string
+	Arg    string
+}
+
+func (e *UnknownFlagError) Error() string {
+	return "target " + e.Target + " has no flag " + e.Arg
+}
+
+type MissingValueError struct {
+	Flag string
+}
+
+func (e *MissingValueError) Error() string {
+	return "flag --" + e.Flag + " needs a value"
+}
+
+type UnexpectedValueError struct {
+	Flag string
+}
+
+func (e *UnexpectedValueError) Error() string {
+	return "flag --" + e.Flag + " takes no value"
+}
+
+func Argv(target config.Target, name string, args []string) ([]string, error) {
+	argv := append([]string{}, target.Argv...)
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			return append(argv, args[i+1:]...), nil
+		}
+		flag, ok := strings.CutPrefix(arg, "--")
+		if !ok {
+			return nil, &UnknownFlagError{Target: name, Arg: arg}
+		}
+		flag, value, inline := strings.Cut(flag, "=")
+		mapping, ok := target.Flags[flag]
+		if !ok {
+			return nil, &UnknownFlagError{Target: name, Arg: "--" + flag}
+		}
+		if !slices.ContainsFunc(mapping, func(element string) bool { return strings.Contains(element, "{}") }) {
+			if inline {
+				return nil, &UnexpectedValueError{Flag: flag}
+			}
+			argv = append(argv, mapping...)
+			continue
+		}
+		if !inline {
+			if i+1 == len(args) {
+				return nil, &MissingValueError{Flag: flag}
+			}
+			i++
+			value = args[i]
+		}
+		for _, element := range mapping {
+			argv = append(argv, strings.ReplaceAll(element, "{}", value))
+		}
+	}
+	return argv, nil
+}

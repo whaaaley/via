@@ -121,3 +121,15 @@ claims = [{ op = "contains", value = "meta.Undecoded()" }]
 body = """
 src/config decodes via.toml with BurntSushi/toml and refuses any key the types did not decode, so a misspelled key fails instead of being ignored.
 """
+
+[[rule]]
+id = "D-0009"
+title = "Resolve is a pure transformation"
+paths = ["src/resolve/resolve.go"]
+claims = [
+  { op = "not contains", value = "\"os\"" },
+  { op = "not contains", value = "\"os/exec\"" },
+]
+body = """
+src/resolve turns a target and its arguments into an argv with no I/O, so every flag rule is tested as input and output alone.
+"""
