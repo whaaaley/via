@@ -1,0 +1,27 @@
+version = 1
+name = "First-time reader"
+
+[[step]]
+label = "First read"
+goal = "As a reader with no prior context on this project or the tools it builds on, read README.md top to bottom and write PLAN.md's ## First read: each place you got lost, misread, hit a term before it was defined, found sections out of order (before what it is, why, a short example, install and a first run), or had to look elsewhere, each as one `- ` line quoting the line and what a newcomer needs"
+# Why: reading top to bottom as a newcomer exposes missing context and ordering gaps before any rewrite starts.
+check = { gate = "command_succeed", run = "test PLAN.md -nt \"$SAGA_STATE\" && awk '/^## First read$/{f=1;next} /^## /{f=0} f && /^- /{n++} END{exit n<1}' PLAN.md" }
+
+[[step]]
+goal = "Review PLAN.md's ## First read against README.md with the reviewer agent: every quoted line exists, each listed gap is real for a newcomer, and no confusing jump or undefined term was missed; fix each finding it returns and mark it with saga resolve, until it comes back clean"
+# Why: a second reader catches blind spots the first read glossed over and flags changes that are not real gaps.
+check = { gate = "agent_review" }
+
+[[step]]
+label = "Fix"
+goal = "Fix every place PLAN.md's ## First read lists in README.md (and update SKILL.md when present so it agrees), keeping every fact, command and documented behavior true to the code, until format, lint, tests and any decision checks pass"
+# Why: every newcomer gap must land in the docs while keeping all project checks passing.
+check = { gate = "command_succeed", run = "test README.md -nt \"$SAGA_STATE\" && ! git diff --quiet HEAD -- README.md && scripts/check lint && scripts/check test && (test ! -f decisions.toml || scripts/check decisions)" }
+
+[[step]]
+goal = "Review the updated README.md (and SKILL.md when present) with the reviewer agent as a first-time reader against the code, git show HEAD:README.md, PLAN.md and the project's style guide: sections introduce concepts in order, every term is defined before use, nothing is repeated or contradicted, and no fact or behavior was lost; fix each finding it returns and mark it with saga resolve, until it comes back clean"
+# Why: a fresh end-to-end read confirms a newcomer can follow the whole README without losing accuracy.
+check = { gate = "agent_review" }
+
+[[step]]
+saga = "commit"

@@ -6,9 +6,6 @@
 
 via is a command-line tool that maps flags from a shared flag interface into the flags of configured target commands, then runs the target directly without a shell.
 
-<!-- Workaround: Antigravity stops at the repo root, so this imports the workspace instructions. -->
-@[agent instructions](../agent-instructions/AGENTS.md)
-
 Different command-line tools spell the same option differently: `curl -o page.html` and `wget -O page.html` both write output to a file.
 via reads a TOML configuration file, `via.toml`, where each named entry, called a target, lists the command's base argument vector (`argv`, the executable followed by fixed leading arguments) and maps each shared long flag onto the arguments that target expects.
 Each target can also declare an optional output filter command to turn the target's standard output into a shared line format.

@@ -1,0 +1,22 @@
+version = 1
+name = "via"
+
+[[step]]
+id = "cleanup"
+label = "Remove README workaround"
+goal = "Remove the temporary Antigravity agent-instructions workaround comment and @import from README.md, confirm no gloss references remain in git, and verify lint, tests and decisions pass"
+check = { gate = "command_succeed", run = "! grep -qF 'agent-instructions' README.md && ! grep -qF 'Antigravity' README.md && test -z \"$(git grep -Iliw gloss)\" && scripts/check lint && scripts/check test && scripts/check decisions" }
+
+[[step]]
+id = "cleanup-commit"
+saga = "commit"
+
+[[step]]
+id = "readability"
+label = "Human readability"
+saga = "readability"
+
+[[step]]
+id = "first-reader"
+label = "First-time reader"
+saga = "first-reader"
