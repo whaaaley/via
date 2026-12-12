@@ -1,7 +1,7 @@
 package cli
 
 const page = `NAME
-    via - map normalized flags onto a configured command and run it
+    via - map shared flags onto a configured command and run it
 
 SYNOPSIS
     via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...]

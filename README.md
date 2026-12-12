@@ -7,12 +7,12 @@
 Via is a command-line tool that translates flags from a shared flag interface into each configured command's own flags, then runs the command directly without a shell.
 
 Different command-line tools spell the same option differently: `curl -o page.html` and `wget -O page.html` both write output to a file.
-Via reads a TOML configuration file named `via.toml`.
+Via reads a [TOML](https://toml.io/) configuration file named `via.toml`.
 Each named entry in `via.toml` is a target.
 A target lists the command's base argument vector (`argv`: the executable followed by any fixed leading arguments) and maps each shared long flag (a flag starting with `--`) onto the arguments that target expects.
 Each target can also declare an optional output filter command to turn the target's standard output into a shared line format.
 
-For example, this `via.toml` gives `curl` and `wget` the same `--out` and `--quiet` flags, using `{}` as the placeholder for a value flag's argument (a mapping without `{}` is a boolean flag):
+For example, this `via.toml` gives `curl` and `wget` the same `--out` and `--quiet` flags, using `{}` as the placeholder for a value flag's argument (such as `--out page.html`), while a mapping without `{}` is a boolean flag taking no argument (such as `--quiet`):
 
 ```toml
 version = 1
@@ -52,7 +52,7 @@ Task runners such as `just`, `mise` and `go-task` run shell recipes, so each tar
 
 Via replaces that per-tool shell glue with data.
 A single `via.toml` declares every target's base arguments, flag translations and optional output filter.
-Via applies the same parser, direct process execution, `--dry-run` preview and `<name> --help` inspection to every target.
+Via applies the same parser, direct process execution, `--dry-run` preview (printing the command without running it) and `<name> --help` inspection (printing a target's flags) to every target.
 
 ## Install
 
@@ -69,9 +69,19 @@ Via is a single Go program.
 
 ## A first run
 
-1. Write `via.toml` in the current folder, as [The config file](#the-config-file) shows.
-2. Run `via <name> --help` to inspect the target's configuration, or run `via --dry-run <name> [flags...]` to print the exact arguments via would run, one argument per line.
-3. Remove `--dry-run` to run the target.
+1. Save the `curl` and `wget` example from the top of this page as `via.toml` in the current folder.
+2. Run `via --dry-run curl --quiet --out page.html -- https://example.com` to print the exact arguments via would run, one argument per line:
+
+   ```
+   curl
+   --location
+   --silent
+   --output
+   page.html
+   https://example.com
+   ```
+
+3. Run `via curl --help` to inspect the target's configuration, or remove `--dry-run` to run `curl`.
 
 ## Usage
 
@@ -79,7 +89,7 @@ Via is a single Go program.
 
 ```
 NAME
-    via - map normalized flags onto a configured command and run it
+    via - map shared flags onto a configured command and run it
 
 SYNOPSIS
     via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...]
@@ -157,20 +167,22 @@ flags.header = ["--header={}"]
 
 - `version` must be `1`.
 - `argv` is the target's command and leading arguments, at least one element.
-  The first element of `argv` is the executable, found on `PATH` unless the element contains a `/`.
+  The first element of `argv` is the executable, found on `PATH` unless the element contains a `/`; a relative path containing `/` resolves against the current working directory.
 - `output` is an optional filter command and its arguments, at least one element when present.
   The first element of `output` is the filter executable, found on `PATH` unless the element contains a `/`; a relative path containing `/` resolves against the folder holding `via.toml`.
   The filter runs with its working directory set to the folder holding `via.toml`, so relative paths in `output` (such as a filter file like `-f filter.jq`) resolve beside the config file.
-- `flags` maps each normalized flag name to the arguments the flag becomes, at least one element.
+- `flags` maps each shared flag name to the arguments the flag becomes, at least one element.
   A mapping holding `{}` in any element is a value flag; each `{}` is replaced with the value given.
   A mapping with no `{}` is a boolean flag.
 - A target name and a flag name are lowercase letters, digits and `-`, starting with a letter.
 - No target may map a flag named `help`, which `<name> --help` reserves.
 - Any other key, or a value of the wrong type, is a refusal.
+  A refusal prints a reason and a `next:` line on standard error (`stderr`) and exits 2 without running the target, as [Exit codes and refusals](#exit-codes-and-refusals) lists.
 
 ### How flags map
 
 - Via's own options, `--config <path>` and `--dry-run`, come before `<name>`.
+- Flags are optional; `via <name>` with no flags runs the target's base `argv` alone.
 - Every argument after `<name>` and before the first `--` is a long flag: `--flag`, `--flag value` or `--flag=value`.
 - A value flag takes the next argument, or the text after `=`, as its value, even when that text is empty or starts with `-` (including `--`).
 - A boolean flag takes no value, so `--flag=value` on a boolean flag is a refusal.
@@ -205,11 +217,11 @@ flag quiet boolean "--silent"
 When a target sets `output`, via runs both the target and the filter directly with no shell.
 Via pipes the target's `stdout` straight into the filter's standard input (`stdin`) and writes the filter's `stdout` to via's `stdout`.
 The target inherits via's `stdin` and working directory.
-Both the target's standard error (`stderr`) and the filter's `stderr` go straight to via's `stderr`, unfiltered.
+Both the target's `stderr` and the filter's `stderr` go straight to via's `stderr`, unfiltered.
 The filter runs with its working directory set to the folder holding `via.toml`, so `output` can name filter files beside `via.toml` by relative path instead of inlining filter programs in TOML.
 
 - Via resolves both executables before starting either process; if the filter executable cannot be found or started, via refuses with exit 2 without running the target.
-- If the target writes `stdout` the filter cannot parse, the filter's error messages reach via's `stderr` unfiltered; if the filter exits early, the target receives a broken pipe on its next `stdout` write.
+- If the target writes `stdout` the filter cannot parse, the filter's error messages reach via's `stderr` unfiltered; if the filter exits early, the operating system stops the target's next `stdout` write with a broken pipe because no process is reading the pipe anymore (typically ending the target with `SIGPIPE`).
 - Via waits for both processes to exit before returning.
 - If the target exits non-zero or is ended by a signal, via exits with the target's status (`128` plus the signal number for a signal), regardless of the filter's status.
 - If the target exits 0 and the filter exits non-zero or is ended by a signal, via exits with the filter's status (`128` plus the signal number for a signal).
@@ -248,13 +260,12 @@ output = ["jq", "-r", "select(.type == \"init\") | .conversation_id"]
 ### Running the target
 
 Via runs the resolved `argv` directly, with the target reading via's `stdin` and writing via's `stdout` and `stderr`, and exits with the target's exit status.
-When the target sets `output`, `stdout` passes through the filter and the filter's non-zero status is returned only when the target exited 0.
-A target or filter ended by a signal makes via exit with 128 plus that signal's number.
+See [Output filter](#output-filter) and [Exit codes and refusals](#exit-codes-and-refusals) for how `output` filters and signals affect the exit status.
 
 ### Exit codes and refusals
 
 - `0`: `help`, `--help`, `<name> --help`, `--dry-run`, or a target (and filter, when set) that exited 0.
-- `2`: via refused to run (printing a reason line and `next:` line on stderr), or the target (or a failing filter after a zero target exit) itself exited 2.
+- `2`: via refused to run (printing a reason line and `next:` line on `stderr`), or the target (or a failing filter after a zero target exit) itself exited 2.
 - Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process.
 
 Via writes every refusal to stderr as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2:
@@ -262,7 +273,7 @@ Via writes every refusal to stderr as one reason line, either the usage line or 
 - no `<name>`, or an unknown option before `<name>`: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;
 - `--config` with no path after `--config`: `via: --config needs a path`;
 - no config found: `via: no via.toml in the current folder or the XDG config folder`;
-- a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target with an empty `argv`, a target with an empty `output`, a flag with an empty mapping, or a target or flag name outside the allowed characters;
+- a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target with an empty `argv`, a target with an empty `output`, a flag with an empty mapping, or a target or flag name outside the allowed characters: `via: <config path>: <reason>` (or `via: <config path> has version <v>, and via reads version 1` for version mismatches);
 - an unknown target: `via: no target <name> in <config path>`;
 - a target that maps a flag named `help`: `via: <config path>: target <name> may not map a flag named help`;
 - a flag the target does not map, or a short flag or bare word before `--`: `via: target <name> has no flag <arg>`;
@@ -284,16 +295,17 @@ The files a reader or contributor needs, from the program outward:
 
 - `main.go`: sets garbage collection and processor limits, reads the working directory, and passes arguments and streams to `src/cli`.
 - `src/config/`: locates `via.toml`, decodes `via.toml` strictly with `github.com/BurntSushi/toml`, and validates every target and flag rule.
-- `src/resolve/`: turns a target, normalized flags, and passthrough arguments into the final `argv` without I/O.
+- `src/resolve/`: turns a target, shared flags, and passthrough arguments into the final `argv` without I/O.
 - `src/run/`: resolves executables, runs a target directly, and wires an OS pipe when a target configures `output`.
 - `src/cli/`: parses via's own options, prints the usage page, `<name> --help`, `--dry-run`, and exit-2 refusals.
 - `scripts/check`: runs the lint, test, and decision checks.
 - `parity.toml`: configures [parity](https://github.com/whaaaley/parity), a tool that compares shared repository files against a template repository (a local checkout of [decide](https://github.com/whaaaley/decide) at `../canon`).
+- `parity.answers.toml`: records the explanations for each difference `parity check` finds between via and its template.
 - `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at the folder.
 - `chapters/` and `sagas/`: via is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review; `chapters/` and `sagas/` hold the steps that build via.
 - `decisions.toml`: via's own architectural rules, checked by [decide](https://github.com/whaaaley/decide), a command-line tool that tests rules in `decisions.toml` against the repository's files.
 - `SKILL.md`: the rules an agent follows when calling via or editing `via.toml`.
-- `AGENTS.md` and `CLAUDE.md`: symlinks to this README.
+- `AGENTS.md` and `CLAUDE.md`: symlinks to this README, for coding agents that look for those filenames.
 - `tools.config.json`, `scripts/review`, and `scripts/issues`: saga's project settings and helper scripts.
 - `.github/workflows/check.yaml`: runs the lint and test checks on pull requests, releases and manual workflow runs.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks and publish a GitHub release, which `go install github.com/whaaaley/via@latest` installs.
