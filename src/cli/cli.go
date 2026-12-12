@@ -75,7 +75,7 @@ func Run(args []string, env Env) int {
 	}
 	argv, err := resolve.Argv(target, name, args[1:])
 	if err != nil {
-		return refuse(env, "via: "+err.Error(), "fix the flags, putting positional arguments after --")
+		return refuse(env, "via: "+err.Error(), "run via "+name+" --help to see the target's flags, and put positional arguments after --")
 	}
 	if dryRun {
 		for _, arg := range argv {
@@ -98,7 +98,7 @@ func Run(args []string, env Env) int {
 	if err != nil {
 		var startErr *run.StartError
 		if errors.As(err, &startErr) {
-			return refuse(env, "via: "+startErr.Error(), "install "+startErr.Executable+" or fix "+path)
+			return refuse(env, "via: "+startErr.Error(), "install "+startErr.Executable+" or fix the command in "+path)
 		}
 		return refuse(env, "via: cannot run "+argv[0]+": "+err.Error(), "install "+argv[0]+" or fix the argv in "+path)
 	}

@@ -360,7 +360,11 @@ func TestRefusals(t *testing.T) {
 	})
 
 	t.Run("an unmapped flag", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "tool", "--verbose"), "via: target tool has no flag --verbose")
+		got := invoke(t, project(t), nil, nil, "tool", "--verbose")
+		refused(t, got, "via: target tool has no flag --verbose")
+		if !strings.Contains(got.stderr, "next: run via tool --help to see the target's flags, and put positional arguments after --\n") {
+			t.Fatalf("stderr = %q; want target help hint", got.stderr)
+		}
 	})
 
 	t.Run("a value flag with no value", func(t *testing.T) {
@@ -390,7 +394,7 @@ func TestRefusals(t *testing.T) {
 		got := invoke(t, dir, nil, &run.StartError{Executable: "missing-jq", Err: errors.New("not found")}, "tool")
 
 		lines := strings.Split(strings.TrimSuffix(got.stderr, "\n"), "\n")
-		if got.code != 2 || len(lines) != 2 || lines[0] != "via: cannot run missing-jq: not found" || !strings.HasPrefix(lines[1], "next: ") {
+		if got.code != 2 || len(lines) != 2 || lines[0] != "via: cannot run missing-jq: not found" || !strings.HasPrefix(lines[1], "next: install missing-jq or fix the command in ") {
 			t.Fatalf("got %#v", got)
 		}
 	})

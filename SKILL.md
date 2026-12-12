@@ -13,19 +13,19 @@ Run `via --dry-run <name> [flags...] [-- <arg>...]` before running a new target 
 Dry run prints the resolved target `argv` one argument per line, followed by `|` and the `output` filter `argv` when set, so a wrong mapping shows before the target runs
 
 Place via's own options, `--config <path>` and `--dry-run`, before `<name>`, and place every positional argument after `--`
-via reads every argument after `<name>` and before `--` as a long flag (`--flag`, `--flag value` or `--flag=value`) and refuses any bare word or short flag there
+Via reads every argument after `<name>` and before `--` as a long flag (`--flag`, `--flag value` or `--flag=value`) and refuses any bare word or short flag there
 
 Write project-local targets in `./via.toml` and user-wide targets in `$XDG_CONFIG_HOME/via/via.toml` (defaulting to `~/.config/via/via.toml`), passing `--config <path>` to override both
 `./via.toml` overrides the XDG config file, and via refuses to run when neither file exists
 
-Start `via.toml` with `version = 1`, give each `[target.<name>]` a non-empty `argv` string array and optional `flags.<flag>` non-empty string arrays using lowercase `[a-z][a-z0-9-]*` names, share the same flag names across targets for the same meaning, and never map a flag named `help`
-via runs the resolved `argv` directly without a shell, shared flag names let every target accept the same command line, and `help` is reserved for `<name> --help`
+Start `via.toml` with `version = 1`, give each `[target.<name>]` a non-empty `argv` array and optional non-empty `flags.<flag>` arrays using `[a-z][a-z0-9-]*` names, reuse flag names across targets, and never map `help`
+Via runs the resolved `argv` directly without a shell, shared flag names let every target take the same command line, and `help` is reserved for `<name> --help`
 
 Write each value flag's `flags.<flag>` string array with `{}` where the value goes, and write each boolean flag's `flags.<flag>` string array without `{}`
-via treats any `flags.<flag>` array holding `{}` as a value flag, replacing every `{}` with the given value even when empty or starting with `-`, and refuses `--flag=value` on a boolean flag
+Via treats any `flags.<flag>` array holding `{}` as a value flag, replacing every `{}` with the given value even when empty or starting with `-`, and refuses `--flag=value` on a boolean flag
 
 Set optional `output` to a non-empty filter `argv` when a target's `stdout` needs normalizing, placing relative filter files beside `via.toml`
-via pipes target `stdout` straight into the filter without a shell, runs the filter in the folder holding `via.toml` while keeping the target in the caller's folder, passes `stdin` and both `stderr` streams through unfiltered, resolves both executables before starting either process, and returns the target's non-zero status over the filter's (or the filter's non-zero status when the target exited 0, with signals mapped to 128 plus the signal number)
+Via pipes target `stdout` straight into the filter without a shell in the config folder (keeping the target in the caller's folder), leaves `stdin` and both `stderr`s unfiltered, resolves both executables before starting, and returns the target's non-zero status or the filter's when the target exited 0 (128 plus signal number on signals)
 
 Read via's `stderr` when via exits 2 and follow the `next:` line printed below the `via:` or `usage:` reason line
 A `via:` or `usage:` line followed by a `next:` line on `stderr` means via refused to run; every other exit status, or an exit 2 without via's refusal lines, comes from the target or its output filter

@@ -147,8 +147,8 @@ output = ["jq", "-r", "-f", "fetch.jq"]
 		name, body, want string
 	}{
 		{"invalid TOML", "version = \n", "via.toml"},
-		{"version other than 1", "version = 2\n", "version 2"},
-		{"missing version", "[target.ls]\nargv = [\"ls\"]\n", "version 0"},
+		{"version other than 1", "version = 2\n", "has version 2, and via reads version 1"},
+		{"missing version", "[target.ls]\nargv = [\"ls\"]\n", "has version 0, and via reads version 1"},
 		{"unknown top-level key", "version = 1\nextra = true\n", "extra"},
 		{"unknown target key", "version = 1\n[target.ls]\nargv = [\"ls\"]\nshell = true\n", "shell"},
 		{"wrong value type", "version = 1\n[target.ls]\nargv = \"ls\"\n", "argv"},

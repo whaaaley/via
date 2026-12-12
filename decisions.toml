@@ -79,7 +79,7 @@ id = "D-0005"
 title = "Refusals go to stderr with exit 2"
 paths = ["README.md"]
 claims = [
-  { op = "contains", value = "via writes every refusal to stderr" },
+  { op = "contains", value = "Via writes every refusal to stderr" },
   { op = "contains", value = "2     via refused to run, printing why on stderr." },
 ]
 body = """
@@ -153,7 +153,7 @@ title = "Target help prints a quoted, sorted mapping and reserves help"
 paths = ["README.md"]
 claims = [
   { op = "contains", value = "No target may map a flag named `help`, which `<name> --help` reserves." },
-  { op = "contains", value = "with `--help` as the only argument after the name, prints the target's mapping to stdout and exits 0 without running it." },
+  { op = "contains", value = "with `--help` as the only argument after the name, prints the target's mapping to standard output (`stdout`) and exits 0 without running the target." },
   { op = "contains", value = "one line per flag, sorted by name." },
 ]
 body = """
@@ -199,7 +199,7 @@ paths = ["README.md"]
 claims = [
   { op = "contains", value = "When a target sets `output`, via runs both the target and the filter directly with no shell" },
   { op = "contains", value = "The filter runs with its working directory set to the folder holding `via.toml`" },
-  { op = "contains", value = "via resolves both executables before starting either process" },
+  { op = "contains", value = "Via resolves both executables before starting either process" },
   { op = "contains", value = "If the target exits non-zero or is ended by a signal, via exits with the target's status" },
   { op = "contains", value = "If the target exits 0 and the filter exits non-zero or is ended by a signal, via exits with the filter's status" },
 ]

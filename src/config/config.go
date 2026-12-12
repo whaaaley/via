@@ -58,7 +58,7 @@ func Load(path string) (Config, error) {
 		return Config{}, fmt.Errorf("%s: unknown key %s", path, strings.Join(keys, ", "))
 	}
 	if config.Version != 1 {
-		return Config{}, fmt.Errorf("%s has version %d, and this via reads version 1", path, config.Version)
+		return Config{}, fmt.Errorf("%s has version %d, and via reads version 1", path, config.Version)
 	}
 	for target, spec := range config.Targets {
 		if !name.MatchString(target) {

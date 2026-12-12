@@ -9,7 +9,7 @@ SYNOPSIS
     via help
 
 DESCRIPTION
-    via reads via.toml, finds the target called <name>, turns each
+    Via reads via.toml, finds the target called <name>, turns each
     flag into the arguments the target maps it to, appends every
     argument after --, and runs the result directly, with no shell.
     When the target sets output, via pipes the target's stdout
@@ -28,14 +28,15 @@ OPTIONS
         Print this page.
 
     <name> --help
-        Print the target's mapping instead of running it.
+        Print the target's mapping instead of running the target.
 
 EXIT STATUS
-    0     help or --dry-run printed its output.
+    0     help, <name> --help, --dry-run, or a target (and filter,
+          when set) that exited 0.
     2     via refused to run, printing why on stderr.
     other the target's exit status, or the filter's when the target
-          exited 0 and the filter failed; a signal exit is 128 plus
-          the signal number.
+          exited 0 and the filter failed (including exit 2 from either
+          process); a signal exit is 128 plus the signal number.
 
 FILES
     ./via.toml
