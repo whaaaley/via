@@ -58,6 +58,8 @@ DESCRIPTION
     via reads via.toml, finds the target called <name>, turns each
     flag into the arguments the target maps it to, appends every
     argument after --, and runs the result directly, with no shell.
+    When the target sets output, via pipes the target's stdout
+    through that filter command and writes the filter's stdout.
 
 OPTIONS
     --config <path>
@@ -65,7 +67,8 @@ OPTIONS
 
     --dry-run
         Print the argv via would run, one argument per line, instead
-        of running it.
+        of running it. When the target sets output, print | on its own
+        line, then the filter argv one argument per line.
 
     help, --help
         Print this page.
@@ -76,8 +79,9 @@ OPTIONS
 EXIT STATUS
     0     help or --dry-run printed its output.
     2     via refused to run, printing why on stderr.
-    other the target's own exit status, or 128 plus the signal number
-          that ended it.
+    other the target's exit status, or the filter's when the target
+          exited 0 and the filter failed; a signal exit is 128 plus
+          the signal number.
 
 FILES
     ./via.toml
@@ -112,6 +116,9 @@ flags.header = ["--header={}"]
 - `version` must be `1`.
 - `argv` is the target's command and leading arguments, at least one element.
   Its first element is the executable, found on `PATH` unless it contains a `/`.
+- `output` is an optional filter command and its arguments, at least one element when present.
+  Its first element is the filter executable, found on `PATH` unless it contains a `/`; a relative path containing `/` resolves against the folder holding `via.toml`.
+  The filter runs with its working directory set to the folder holding `via.toml`, so relative paths in `output` such as `-f agy.jq` resolve beside the config file.
 - `flags` maps each normalized flag name to the arguments it becomes, at least one element.
   A mapping holding `{}` in any element is a value flag; each `{}` is replaced with the value given.
   A mapping with no `{}` is a boolean flag.
@@ -156,12 +163,57 @@ flag quiet boolean "--silent"
 
 - `target` gives the name and `config` the path the target was read from.
 - `argv` lists the target's base argv.
+- When the target sets `output`, an `output` line follows `argv` with each filter argument Go-quoted, as `output "jq" "--unbuffered" "-r" "-f" "agy.jq"`.
 - Each `flag` line gives the flag's name, its kind, `value` or `boolean`, and the arguments it becomes, one line per flag, sorted by name.
+
+### Output filter
+
+When a target sets `output`, via runs both the target and the filter directly with no shell, piping the target's stdout straight into the filter's stdin and writing the filter's stdout to via's stdout.
+The target inherits via's stdin and working directory.
+Both the target's stderr and the filter's stderr go straight to via's stderr, unfiltered.
+The filter runs with its working directory set to the folder holding `via.toml`, so filter scripts or programs stored beside `via.toml` can be referenced by relative path without inlining them in TOML.
+
+- via resolves both executables before starting either process; if the filter executable cannot be found or started, via refuses with exit 2 without running the target.
+- If the target writes stdout the filter cannot parse, the filter's error messages reach via's stderr unfiltered; if the filter exits early, the target receives a broken pipe on its next stdout write.
+- via waits for both processes to exit before returning.
+- If the target exits non-zero or is ended by a signal, via exits with the target's status (`128` plus the signal number for a signal), regardless of the filter's status.
+- If the target exits 0 and the filter exits non-zero or is ended by a signal, via exits with the filter's status (`128` plus the signal number for a signal).
+- With `--dry-run`, when a target sets `output`, via prints the target argv one argument per line, a line holding `|`, and the filter argv one argument per line.
+
+With `output`, two tools that stream different JSON event shapes can emit the same normalized lines:
+
+```toml
+version = 1
+
+[target.agy]
+argv = ["agy", "--output-format", "stream-json"]
+flags.prompt = ["-p", "{}"]
+flags.model = ["--model", "{}"]
+output = ["jq", "--unbuffered", "-r", "-f", "agy.jq"]
+
+[target.codex]
+argv = ["codex", "exec", "--json"]
+flags.prompt = ["{}"]
+flags.model = ["--model", "{}"]
+output = ["jq", "--unbuffered", "-r", "-f", "codex.jq"]
+```
+
+Where `agy.jq` and `codex.jq` sit beside `via.toml` and format each tool's tool-call events into the same `tool: <name>` lines, both `via agy --prompt "list files"` and `via codex --prompt "list files"` print identical `tool:` lines on stdout.
+
+A target can also use `output` to extract one field from a structured stream, such as printing only the session identifier from an initial event:
+
+```toml
+[target.agy-session]
+argv = ["agy", "--output-format", "stream-json"]
+flags.prompt = ["-p", "{}"]
+output = ["jq", "-r", "select(.type == \"init\") | .conversation_id"]
+```
 
 ### Running the target
 
 via runs the argv directly, with the target reading via's stdin and writing via's stdout and stderr, and exits with the target's exit status.
-A target ended by a signal makes via exit with 128 plus that signal's number.
+When the target sets `output`, stdout passes through the filter and the filter's non-zero status is returned only when the target exited 0.
+A target or filter ended by a signal maps to 128 plus that signal's number.
 
 ### Exit codes and refusals
 
@@ -170,13 +222,13 @@ via writes every refusal to stderr as one reason line, either the usage line or 
 - no `<name>`, or an unknown option before it: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;
 - `--config` with no path after it: `via: --config needs a path`;
 - no config found: `via: no via.toml in the current folder or <XDG path>`;
-- a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target with an empty `argv`, a flag with an empty mapping, or a target or flag name outside the allowed characters;
+- a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target with an empty `argv`, a target with an empty `output`, a flag with an empty mapping, or a target or flag name outside the allowed characters;
 - an unknown target: `via: no target <name> in <config path>`;
 - a target that maps a flag named `help`: `via: <config path>: target <name> may not map a flag named help`;
 - a flag the target does not map, or a short flag or bare word before `--`: `via: target <name> has no flag <arg>`;
 - a value flag with no value after it: `via: flag --<flag> needs a value`;
 - a value given to a boolean flag: `via: flag --<flag> takes no value`;
-- an executable not found on `PATH` or not runnable: `via: cannot run <executable>: <reason>`.
+- a target or filter executable not found on `PATH` or not runnable: `via: cannot run <executable>: <reason>`.
 
 ## Project structure
 

@@ -12,8 +12,9 @@ import (
 )
 
 type Target struct {
-	Argv  []string            `toml:"argv"`
-	Flags map[string][]string `toml:"flags"`
+	Argv   []string            `toml:"argv"`
+	Output []string            `toml:"output"`
+	Flags  map[string][]string `toml:"flags"`
 }
 
 type Config struct {
@@ -65,6 +66,9 @@ func Load(path string) (Config, error) {
 		}
 		if len(spec.Argv) == 0 {
 			return Config{}, fmt.Errorf("%s: target %s needs a non-empty argv", path, target)
+		}
+		if meta.IsDefined("target", target, "output") && len(spec.Output) == 0 {
+			return Config{}, fmt.Errorf("%s: target %s needs a non-empty output", path, target)
 		}
 		for flag, mapping := range spec.Flags {
 			if !name.MatchString(flag) {

@@ -2,8 +2,10 @@ package run
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -21,8 +23,71 @@ func TestMain(m *testing.M) {
 	case "signal":
 		syscall.Kill(os.Getpid(), syscall.SIGTERM)
 		select {}
+	case "pipe":
+		runPipeHelper()
 	}
 	os.Exit(m.Run())
+}
+
+func runPipeHelper() {
+	switch os.Args[1] {
+	case "target":
+		input, _ := io.ReadAll(os.Stdin)
+		os.Stdout.WriteString("out:" + string(input) + ":" + strings.Join(os.Args[4:], ","))
+		os.Stderr.WriteString(os.Args[3])
+		code, _ := strconv.Atoi(os.Args[2])
+		os.Exit(code)
+	case "target-signal":
+		os.Stdout.WriteString("partial")
+		syscall.Kill(os.Getpid(), syscall.SIGTERM)
+		select {}
+	case "target-touch":
+		os.WriteFile(os.Args[2], []byte("ran"), 0o644)
+		os.Exit(0)
+	case "target-cwd":
+		cwd, err := os.Getwd()
+		if err != nil {
+			os.Stderr.WriteString(err.Error())
+			os.Exit(1)
+		}
+		os.Stdout.WriteString(cwd)
+		os.Exit(0)
+	case "target-stream":
+		chunk := bytes.Repeat([]byte("x"), 4096)
+		for range 1024 {
+			if _, err := os.Stdout.Write(chunk); err != nil {
+				os.Exit(42)
+			}
+		}
+		os.Exit(0)
+	case "filter":
+		input, _ := io.ReadAll(os.Stdin)
+		os.Stdout.WriteString("filtered:" + strings.Join(os.Args[4:], ",") + ":" + string(input))
+		os.Stderr.WriteString(os.Args[3])
+		code, _ := strconv.Atoi(os.Args[2])
+		os.Exit(code)
+	case "filter-file":
+		data, err := os.ReadFile(os.Args[2])
+		if err != nil {
+			os.Stderr.WriteString(err.Error())
+			os.Exit(1)
+		}
+		input, _ := io.ReadAll(os.Stdin)
+		os.Stdout.WriteString("file:" + string(data) + ":" + string(input))
+		os.Exit(0)
+	case "filter-signal":
+		io.ReadAll(os.Stdin)
+		syscall.Kill(os.Getpid(), syscall.SIGTERM)
+		select {}
+	case "filter-quit":
+		os.Stderr.WriteString(os.Args[3])
+		code, _ := strconv.Atoi(os.Args[2])
+		os.Exit(code)
+	case "filter-touch":
+		os.WriteFile(os.Args[2], []byte("ran"), 0o644)
+		os.Exit(0)
+	}
+	os.Exit(1)
 }
 
 func helper(t *testing.T, mode string, code string) string {
@@ -86,6 +151,232 @@ func TestRun(t *testing.T) {
 
 		if err == nil {
 			t.Fatal("Run error = nil; want a start error")
+		}
+	})
+}
+
+func TestPipe(t *testing.T) {
+	t.Run("pipes target stdout to filter stdin and passes stdin and both stderrs through", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		var stdout, stderr bytes.Buffer
+
+		code, err := Pipe(
+			[]string{exe, "target", "0", "terr\n", "a b"},
+			[]string{exe, "filter", "0", "ferr\n", "f1"},
+			t.TempDir(),
+			strings.NewReader("in"),
+			&stdout,
+			&stderr,
+		)
+
+		if err != nil || code != 0 || stdout.String() != "filtered:f1:out:in:a b" || !strings.Contains(stderr.String(), "terr\n") || !strings.Contains(stderr.String(), "ferr\n") {
+			t.Fatalf("Pipe = %d, %v, stdout %q, stderr %q", code, err, stdout.String(), stderr.String())
+		}
+	})
+
+	t.Run("runs the filter in outputDir while keeping the target in the caller's working directory", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		callerDir := t.TempDir()
+		t.Chdir(callerDir)
+		configDir := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(configDir, "bin"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(exe, filepath.Join(configDir, "bin", "filter")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(configDir, "prog.txt"), []byte("rule"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var stdout, stderr bytes.Buffer
+
+		code, err := Pipe(
+			[]string{exe, "target-cwd"},
+			[]string{"./bin/filter", "filter-file", "prog.txt"},
+			configDir,
+			strings.NewReader(""),
+			&stdout,
+			&stderr,
+		)
+
+		want := "file:rule:" + callerDir
+		if err != nil || code != 0 || stdout.String() != want || stderr.String() != "" {
+			t.Fatalf("Pipe = %d, %v, stdout %q, stderr %q; want stdout %q", code, err, stdout.String(), stderr.String(), want)
+		}
+	})
+
+	t.Run("resolves a relative filter executable when outputDir is relative or dot without searching PATH", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		root := t.TempDir()
+		t.Chdir(root)
+		t.Setenv("PATH", "")
+		if err := os.Symlink(exe, filepath.Join(root, "filter")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, "prog.txt"), []byte("dot"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(root, "sub", "bin"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(exe, filepath.Join(root, "sub", "bin", "filter")); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, "sub", "prog.txt"), []byte("rel"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		for _, tc := range []struct {
+			name, outputDir, filterExe, want string
+		}{
+			{"dot outputDir with ./filter", ".", "./filter", "file:dot:out:in:x"},
+			{"relative outputDir with ./bin/filter", "sub", "./bin/filter", "file:rel:out:in:x"},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				var stdout, stderr bytes.Buffer
+				code, err := Pipe(
+					[]string{exe, "target", "0", "", "x"},
+					[]string{tc.filterExe, "filter-file", "prog.txt"},
+					tc.outputDir,
+					strings.NewReader("in"),
+					&stdout,
+					&stderr,
+				)
+				if err != nil || code != 0 || stdout.String() != tc.want || stderr.String() != "" {
+					t.Fatalf("Pipe = %d, %v, stdout %q, stderr %q; want %q", code, err, stdout.String(), stderr.String(), tc.want)
+				}
+			})
+		}
+	})
+
+	t.Run("returns the target exit status over the filter exit status", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+
+		code, err := Pipe(
+			[]string{exe, "target", "7", ""},
+			[]string{exe, "filter", "3", ""},
+			t.TempDir(),
+			strings.NewReader(""),
+			io.Discard,
+			io.Discard,
+		)
+
+		if err != nil || code != 7 {
+			t.Fatalf("Pipe = %d, %v; want 7, nil", code, err)
+		}
+	})
+
+	t.Run("returns 128 plus signal when the target is signaled", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+
+		code, err := Pipe(
+			[]string{exe, "target-signal"},
+			[]string{exe, "filter", "0", ""},
+			t.TempDir(),
+			strings.NewReader(""),
+			io.Discard,
+			io.Discard,
+		)
+
+		if err != nil || code != 128+int(syscall.SIGTERM) {
+			t.Fatalf("Pipe = %d, %v; want %d, nil", code, err, 128+int(syscall.SIGTERM))
+		}
+	})
+
+	t.Run("returns the filter exit status when the target exits 0 and the filter fails", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		var stderr bytes.Buffer
+
+		code, err := Pipe(
+			[]string{exe, "target", "0", ""},
+			[]string{exe, "filter", "9", "parse error\n"},
+			t.TempDir(),
+			strings.NewReader(""),
+			io.Discard,
+			&stderr,
+		)
+
+		if err != nil || code != 9 || stderr.String() != "parse error\n" {
+			t.Fatalf("Pipe = %d, %v, stderr %q; want 9, nil, parse error", code, err, stderr.String())
+		}
+	})
+
+	t.Run("delivers a broken pipe to a writing target when the filter exits early", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		var stderr bytes.Buffer
+
+		code, err := Pipe(
+			[]string{exe, "target-stream"},
+			[]string{exe, "filter-quit", "9", "bad input\n"},
+			t.TempDir(),
+			strings.NewReader(""),
+			io.Discard,
+			&stderr,
+		)
+
+		if err != nil || (code != 128+int(syscall.SIGPIPE) && code != 42) || stderr.String() != "bad input\n" {
+			t.Fatalf("Pipe = %d, %v, stderr %q; want broken pipe exit (141 or 42) with stderr", code, err, stderr.String())
+		}
+	})
+
+	t.Run("returns 128 plus signal when the target exits 0 and the filter is signaled", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+
+		code, err := Pipe(
+			[]string{exe, "target", "0", ""},
+			[]string{exe, "filter-signal"},
+			t.TempDir(),
+			strings.NewReader(""),
+			io.Discard,
+			io.Discard,
+		)
+
+		if err != nil || code != 128+int(syscall.SIGTERM) {
+			t.Fatalf("Pipe = %d, %v; want %d, nil", code, err, 128+int(syscall.SIGTERM))
+		}
+	})
+
+	t.Run("a missing filter executable returns StartError without running the target", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		marker := filepath.Join(t.TempDir(), "target-ran")
+
+		_, err := Pipe(
+			[]string{exe, "target-touch", marker},
+			[]string{"via-test-no-such-filter"},
+			t.TempDir(),
+			strings.NewReader(""),
+			io.Discard,
+			io.Discard,
+		)
+
+		var startErr *StartError
+		if !errors.As(err, &startErr) || startErr.Executable != "via-test-no-such-filter" {
+			t.Fatalf("Pipe error = %v; want StartError for via-test-no-such-filter", err)
+		}
+		if _, statErr := os.Stat(marker); !errors.Is(statErr, os.ErrNotExist) {
+			t.Fatalf("target ran despite missing filter executable")
+		}
+	})
+
+	t.Run("a missing target executable returns StartError without running the filter", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		marker := filepath.Join(t.TempDir(), "filter-ran")
+
+		_, err := Pipe(
+			[]string{"via-test-no-such-target"},
+			[]string{exe, "filter-touch", marker},
+			t.TempDir(),
+			strings.NewReader(""),
+			io.Discard,
+			io.Discard,
+		)
+
+		var startErr *StartError
+		if !errors.As(err, &startErr) || startErr.Executable != "via-test-no-such-target" {
+			t.Fatalf("Pipe error = %v; want StartError for via-test-no-such-target", err)
+		}
+		if _, statErr := os.Stat(marker); !errors.Is(statErr, os.ErrNotExist) {
+			t.Fatalf("filter ran despite missing target executable")
 		}
 	})
 }

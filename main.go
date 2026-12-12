@@ -23,5 +23,5 @@ func main() {
 		os.Stderr.WriteString("via: " + err.Error() + "\n")
 		os.Exit(2)
 	}
-	os.Exit(cli.Run(os.Args[1:], cli.Env{Dir: dir, Getenv: os.Getenv, Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Run: run.Run}))
+	os.Exit(cli.Run(os.Args[1:], cli.Env{Dir: dir, Getenv: os.Getenv, Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Run: run.Run, Pipe: run.Pipe}))
 }

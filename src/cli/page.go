@@ -12,6 +12,8 @@ DESCRIPTION
     via reads via.toml, finds the target called <name>, turns each
     flag into the arguments the target maps it to, appends every
     argument after --, and runs the result directly, with no shell.
+    When the target sets output, via pipes the target's stdout
+    through that filter command and writes the filter's stdout.
 
 OPTIONS
     --config <path>
@@ -19,7 +21,8 @@ OPTIONS
 
     --dry-run
         Print the argv via would run, one argument per line, instead
-        of running it.
+        of running it. When the target sets output, print | on its own
+        line, then the filter argv one argument per line.
 
     help, --help
         Print this page.
@@ -30,8 +33,9 @@ OPTIONS
 EXIT STATUS
     0     help or --dry-run printed its output.
     2     via refused to run, printing why on stderr.
-    other the target's own exit status, or 128 plus the signal number
-          that ended it.
+    other the target's exit status, or the filter's when the target
+          exited 0 and the filter failed; a signal exit is 128 plus
+          the signal number.
 
 FILES
     ./via.toml

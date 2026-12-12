@@ -104,6 +104,25 @@ flags.quiet = ["--silent"]
 		}
 	})
 
+	t.Run("a target with an output filter decodes output", func(t *testing.T) {
+		path := write(t, t.TempDir(), "via.toml", `version = 1
+
+[target.fetch]
+argv = ["fetch"]
+output = ["jq", "-r", "-f", "fetch.jq"]
+`)
+
+		got, err := Load(path)
+
+		want := Config{Version: 1, Targets: map[string]Target{"fetch": {
+			Argv:   []string{"fetch"},
+			Output: []string{"jq", "-r", "-f", "fetch.jq"},
+		}}}
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("Load = %#v, %v; want %#v", got, err, want)
+		}
+	})
+
 	t.Run("a target with no flags table loads", func(t *testing.T) {
 		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.ls]\nargv = [\"ls\"]\n")
 
@@ -135,6 +154,8 @@ flags.quiet = ["--silent"]
 		{"wrong value type", "version = 1\n[target.ls]\nargv = \"ls\"\n", "argv"},
 		{"empty argv", "version = 1\n[target.ls]\nargv = []\n", "argv"},
 		{"missing argv", "version = 1\n[target.ls]\nflags.all = [\"-a\"]\n", "argv"},
+		{"empty output", "version = 1\n[target.ls]\nargv = [\"ls\"]\noutput = []\n", "output"},
+		{"wrong output type", "version = 1\n[target.ls]\nargv = [\"ls\"]\noutput = \"jq\"\n", "output"},
 		{"empty flag mapping", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.all = []\n", "all"},
 		{"target name with uppercase", "version = 1\n[target.Ls]\nargv = [\"ls\"]\n", "Ls"},
 		{"target name starting with a digit", "version = 1\n[target.1ls]\nargv = [\"ls\"]\n", "1ls"},

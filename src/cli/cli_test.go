@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/whaaaley/via/src/run"
 )
 
 const configBody = `version = 1
@@ -21,8 +23,10 @@ flags.quiet = ["--silent"]
 `
 
 type call struct {
-	argv  []string
-	stdin string
+	argv      []string
+	output    []string
+	outputDir string
+	stdin     string
 }
 
 type result struct {
@@ -49,6 +53,16 @@ func invoke(t *testing.T, dir string, env map[string]string, runErr error, args 
 				return 0, runErr
 			}
 			io.WriteString(out, "target out")
+			io.WriteString(errOut, "target err")
+			return 5, nil
+		},
+		Pipe: func(argv, output []string, outputDir string, stdin io.Reader, out, errOut io.Writer) (int, error) {
+			input, _ := io.ReadAll(stdin)
+			calls = append(calls, call{argv: argv, output: output, outputDir: outputDir, stdin: string(input)})
+			if runErr != nil {
+				return 0, runErr
+			}
+			io.WriteString(out, "filtered out")
 			io.WriteString(errOut, "target err")
 			return 5, nil
 		},
@@ -138,6 +152,41 @@ func TestRunsTheTarget(t *testing.T) {
 
 		if got.code != 0 || got.stdout != "tool\n--base\n--output\na b\nx\n" || got.stderr != "" || len(got.calls) != 0 {
 			t.Fatalf("got %#v", got)
+		}
+	})
+
+	t.Run("runs a target with output through Pipe using the config folder", func(t *testing.T) {
+		dir := t.TempDir()
+		body := "version = 1\n[target.tool]\nargv = [\"tool\", \"--json\"]\noutput = [\"jq\", \"-r\", \"-f\", \"tool.jq\"]\n"
+		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		got := invoke(t, dir, nil, nil, "tool")
+
+		want := []call{{
+			argv:      []string{"tool", "--json"},
+			output:    []string{"jq", "-r", "-f", "tool.jq"},
+			outputDir: dir,
+			stdin:     "input",
+		}}
+		if got.code != 5 || got.stdout != "filtered out" || got.stderr != "target err" || !reflect.DeepEqual(got.calls, want) {
+			t.Fatalf("got %#v; want calls %#v", got, want)
+		}
+	})
+
+	t.Run("--dry-run on a target with output prints | and the filter argv", func(t *testing.T) {
+		dir := t.TempDir()
+		body := "version = 1\n[target.tool]\nargv = [\"tool\", \"--json\"]\noutput = [\"jq\", \"-r\", \"-f\", \"tool.jq\"]\n"
+		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		got := invoke(t, dir, nil, nil, "--dry-run", "tool")
+
+		want := "tool\n--json\n|\njq\n-r\n-f\ntool.jq\n"
+		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
+			t.Fatalf("got %#v; want stdout %q", got, want)
 		}
 	})
 }
@@ -235,6 +284,32 @@ flags.header = ["--header", "{}"]
 		}
 	})
 
+	t.Run("prints the output line after argv when the target sets output", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "via.toml")
+		body := `version = 1
+
+[target.tool]
+argv = ["tool", "--json"]
+output = ["jq", "-r", "-f", "my filter.jq"]
+flags.quiet = ["--silent"]
+`
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		got := invoke(t, dir, nil, nil, "tool", "--help")
+
+		want := "target tool\n" +
+			"config " + strconv.Quote(path) + "\n" +
+			"argv \"tool\" \"--json\"\n" +
+			"output \"jq\" \"-r\" \"-f\" \"my filter.jq\"\n" +
+			"flag quiet boolean \"--silent\"\n"
+		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
+			t.Fatalf("got %#v; want stdout %q", got, want)
+		}
+	})
+
 	t.Run("an unknown target with --help is refused", func(t *testing.T) {
 		refused(t, invoke(t, project(t), nil, nil, "other", "--help"), "via: no target other in")
 	})
@@ -303,5 +378,29 @@ func TestRefusals(t *testing.T) {
 		if got.code != 2 || len(lines) != 2 || lines[0] != "via: cannot run tool: not found" || !strings.HasPrefix(lines[1], "next: ") {
 			t.Fatalf("got %#v", got)
 		}
+	})
+
+	t.Run("a filter executable that cannot start names the filter", func(t *testing.T) {
+		dir := t.TempDir()
+		body := "version = 1\n[target.tool]\nargv = [\"tool\"]\noutput = [\"missing-jq\"]\n"
+		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		got := invoke(t, dir, nil, &run.StartError{Executable: "missing-jq", Err: errors.New("not found")}, "tool")
+
+		lines := strings.Split(strings.TrimSuffix(got.stderr, "\n"), "\n")
+		if got.code != 2 || len(lines) != 2 || lines[0] != "via: cannot run missing-jq: not found" || !strings.HasPrefix(lines[1], "next: ") {
+			t.Fatalf("got %#v", got)
+		}
+	})
+
+	t.Run("a target with an empty output", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte("version = 1\n[target.tool]\nargv = [\"tool\"]\noutput = []\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		refused(t, invoke(t, dir, nil, nil, "tool"), "output")
 	})
 }

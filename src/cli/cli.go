@@ -1,20 +1,25 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"maps"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/whaaaley/via/src/config"
 	"github.com/whaaaley/via/src/resolve"
+	"github.com/whaaaley/via/src/run"
 )
 
 const usage = "usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help"
 
 type Runner func(argv []string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
+
+type Piper func(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
 
 type Env struct {
 	Dir    string
@@ -23,6 +28,7 @@ type Env struct {
 	Stdout io.Writer
 	Stderr io.Writer
 	Run    Runner
+	Pipe   Piper
 }
 
 func Run(args []string, env Env) int {
@@ -75,10 +81,25 @@ func Run(args []string, env Env) int {
 		for _, arg := range argv {
 			fmt.Fprintln(env.Stdout, arg)
 		}
+		if len(target.Output) > 0 {
+			fmt.Fprintln(env.Stdout, "|")
+			for _, arg := range target.Output {
+				fmt.Fprintln(env.Stdout, arg)
+			}
+		}
 		return 0
 	}
-	code, err := env.Run(argv, env.Stdin, env.Stdout, env.Stderr)
+	var code int
+	if len(target.Output) > 0 {
+		code, err = env.Pipe(argv, target.Output, filepath.Dir(path), env.Stdin, env.Stdout, env.Stderr)
+	} else {
+		code, err = env.Run(argv, env.Stdin, env.Stdout, env.Stderr)
+	}
 	if err != nil {
+		var startErr *run.StartError
+		if errors.As(err, &startErr) {
+			return refuse(env, "via: "+startErr.Error(), "install "+startErr.Executable+" or fix "+path)
+		}
 		return refuse(env, "via: cannot run "+argv[0]+": "+err.Error(), "install "+argv[0]+" or fix the argv in "+path)
 	}
 	return code
@@ -88,6 +109,9 @@ func printTargetHelp(w io.Writer, name, path string, target config.Target) {
 	fmt.Fprintf(w, "target %s\n", name)
 	fmt.Fprintf(w, "config %s\n", strconv.Quote(path))
 	fmt.Fprintf(w, "argv%s\n", quotedArgs(target.Argv))
+	if len(target.Output) > 0 {
+		fmt.Fprintf(w, "output%s\n", quotedArgs(target.Output))
+	}
 	for _, flag := range slices.Sorted(maps.Keys(target.Flags)) {
 		kind := "boolean"
 		if resolve.IsValue(target.Flags[flag]) {
