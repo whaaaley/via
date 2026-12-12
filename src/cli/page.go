@@ -1,0 +1,38 @@
+package cli
+
+const page = `NAME
+    via - map normalized flags onto a configured command and run it
+
+SYNOPSIS
+    via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...]
+    via help
+
+DESCRIPTION
+    via reads via.toml, finds the target called <name>, turns each
+    flag into the arguments the target maps it to, appends every
+    argument after --, and runs the result directly, with no shell.
+
+OPTIONS
+    --config <path>
+        Read the config from <path> instead of searching for it.
+
+    --dry-run
+        Print the argv via would run, one argument per line, instead
+        of running it.
+
+    help, --help
+        Print this page.
+
+EXIT STATUS
+    0     help or --dry-run printed its output.
+    2     via refused to run, printing why on stderr.
+    other the target's own exit status, or 128 plus the signal number
+          that ended it.
+
+FILES
+    ./via.toml
+        Read first, from the current folder.
+    $XDG_CONFIG_HOME/via/via.toml
+        Read when ./via.toml is absent; XDG_CONFIG_HOME defaults to
+        ~/.config.
+`

@@ -1,15 +1,84 @@
-// Package cli reads via's arguments and runs the command they name.
 package cli
 
 import (
 	"fmt"
 	"io"
+	"strings"
+
+	"github.com/whaaaley/via/src/config"
+	"github.com/whaaaley/via/src/resolve"
 )
 
-const usage = "usage: via <name> [flags...] [-- <passthrough...>] | via help"
+const usage = "usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help"
 
-// Run handles one via invocation and returns its exit code.
-func Run(args []string, dir string, stdout io.Writer) int {
-	fmt.Fprintln(stdout, usage)
+type Runner func(argv []string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
+
+type Env struct {
+	Dir    string
+	Getenv func(string) string
+	Stdin  io.Reader
+	Stdout io.Writer
+	Stderr io.Writer
+	Run    Runner
+}
+
+func Run(args []string, env Env) int {
+	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
+		fmt.Fprint(env.Stdout, page)
+		return 0
+	}
+	path, dryRun := "", false
+	for len(args) > 0 && strings.HasPrefix(args[0], "-") {
+		switch args[0] {
+		case "--config":
+			if len(args) == 1 {
+				return refuse(env, "via: --config needs a path", "give --config the path of a via.toml")
+			}
+			path, args = args[1], args[2:]
+		case "--dry-run":
+			dryRun, args = true, args[1:]
+		default:
+			return refuse(env, usage, "run via help for the full usage")
+		}
+	}
+	if len(args) == 0 {
+		return refuse(env, usage, "run via help for the full usage")
+	}
+	if path == "" {
+		found, err := config.Find(env.Dir, env.Getenv)
+		if err != nil {
+			return refuse(env, "via: no via.toml in the current folder or the XDG config folder", "write a via.toml or pass --config <path>")
+		}
+		path = found
+	}
+	file, err := config.Load(path)
+	if err != nil {
+		return refuse(env, "via: "+err.Error(), "fix the config file, then run via again")
+	}
+	name := args[0]
+	target, ok := file.Targets[name]
+	if !ok {
+		return refuse(env, "via: no target "+name+" in "+path, "add [target."+name+"] to "+path+" or use another target")
+	}
+	argv, err := resolve.Argv(target, name, args[1:])
+	if err != nil {
+		return refuse(env, "via: "+err.Error(), "fix the flags, putting positional arguments after --")
+	}
+	if dryRun {
+		for _, arg := range argv {
+			fmt.Fprintln(env.Stdout, arg)
+		}
+		return 0
+	}
+	code, err := env.Run(argv, env.Stdin, env.Stdout, env.Stderr)
+	if err != nil {
+		return refuse(env, "via: cannot run "+argv[0]+": "+err.Error(), "install "+argv[0]+" or fix the argv in "+path)
+	}
+	return code
+}
+
+func refuse(env Env, reason, next string) int {
+	fmt.Fprintln(env.Stderr, reason)
+	fmt.Fprintln(env.Stderr, "next: "+next)
 	return 2
 }

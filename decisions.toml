@@ -133,3 +133,15 @@ claims = [
 body = """
 src/resolve turns a target and its arguments into an argv with no I/O, so every flag rule is tested as input and output alone.
 """
+
+[[rule]]
+id = "D-0010"
+title = "Only src/cli prints refusals"
+paths = ["src/config/config.go", "src/resolve/resolve.go", "src/run/run.go"]
+claims = [
+  { op = "not contains", value = "os.Stderr" },
+  { op = "not contains", value = "os.Exit" },
+]
+body = """
+config, resolve and run return errors, and src/cli alone turns them into a reason line, a next: line and exit 2, so every refusal reads the same.
+"""
