@@ -3,3 +3,112 @@ ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
 uses = []
 
 [keys]
+
+[[rule]]
+id = "D-0001"
+title = "gloss knows no tool by name"
+paths = ["src/**/*.go", "main.go"]
+claims = [
+  { op = "not contains", value = "\"agy\"" },
+  { op = "not contains", value = "\"claude\"" },
+  { op = "not contains", value = "\"codex\"" },
+  { op = "not contains", value = "\"curl\"" },
+  { op = "not contains", value = "\"wget\"" },
+]
+body = """
+Every target, flag and argument comes from gloss.toml, so the code names no command it might run.
+gloss stays a general-purpose flag map rather than a wrapper for particular tools.
+"""
+
+[[rule.rejected]]
+option = "Hardcode the agy, codex and claude harnesses"
+why = """
+The user widened the tool on 2026-12-12 from an agent harness launcher to a general-purpose command runner, so harnesses become config like any other target.
+"""
+
+[[rule]]
+id = "D-0002"
+title = "gloss runs targets without a shell"
+paths = ["src/**/*.go"]
+claims = [
+  { op = "not matches", value = "exec\\.Command\\(\"(ba)?sh\"" },
+  { op = "not contains", value = "\"-c\"" },
+]
+body = """
+gloss runs the resolved argv directly through os/exec, so no argument is split, expanded or quoted on the way to the target.
+"""
+
+[[rule.rejected]]
+option = "Run each target through sh -c like a task runner"
+why = """
+A shell reparses every argument, so a value holding spaces or metacharacters would reach the target changed; that shell glue is what gloss exists to replace.
+"""
+
+[[rule]]
+id = "D-0003"
+title = "A mapping holding {} is a value flag"
+paths = ["README.md"]
+claims = [
+  { op = "contains", value = "A mapping holding `{}` in any element is a value flag" },
+  { op = "contains", value = "A mapping with no `{}` is a boolean flag." },
+]
+body = """
+gloss decides a flag's kind from its mapping alone, so gloss.toml has no separate type field to keep in step with the mapping.
+"""
+
+[[rule.rejected]]
+option = "Declare each flag's kind with a type field"
+why = """
+A type field repeats what the placeholder already says, and the two could disagree.
+"""
+
+[[rule]]
+id = "D-0004"
+title = "gloss.toml is version 1 and strict"
+paths = ["README.md"]
+claims = [
+  { op = "contains", value = "`version` must be `1`." },
+  { op = "contains", value = "Any other key, or a value of the wrong type, is a refusal." },
+]
+body = """
+gloss refuses an unknown key instead of ignoring it, so a misspelled flag table fails loudly rather than mapping nothing.
+"""
+
+[[rule]]
+id = "D-0005"
+title = "Refusals go to stderr with exit 2"
+paths = ["README.md"]
+claims = [
+  { op = "contains", value = "gloss writes every refusal to stderr" },
+  { op = "contains", value = "2     gloss refused to run, printing why on stderr." },
+]
+body = """
+stdout belongs to the target, so gloss's own refusal lines go to stderr where a pipe reading the target's output never sees them.
+"""
+
+[[rule.rejected]]
+option = "Print refusals on stdout like decide and parity"
+why = """
+decide and parity own their stdout, where gloss passes the target's stdout through and would corrupt it.
+"""
+
+[[rule]]
+id = "D-0006"
+title = "The target's exit status is gloss's exit status"
+paths = ["README.md"]
+claims = [{ op = "contains", value = "exits with the target's exit status" }]
+body = """
+gloss is transparent to callers that branch on exit status, and a signal exit maps to 128 plus the signal number as a shell reports it.
+"""
+
+[[rule]]
+id = "D-0007"
+title = "Config lives in the current folder or the XDG config folder"
+paths = ["README.md"]
+claims = [
+  { op = "contains", value = "./gloss.toml" },
+  { op = "contains", value = "$XDG_CONFIG_HOME/gloss/gloss.toml" },
+]
+body = """
+A project's gloss.toml overrides the user's global one, and --config overrides both.
+"""

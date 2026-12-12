@@ -76,6 +76,17 @@ id = "resolve-tdd"
 saga = "tdd"
 
 [[step]]
+id = "dogfood"
+label = "Dogfood"
+goal = "Install gloss globally with go install . so the gloss on PATH is this build, write the user config at $XDG_CONFIG_HOME/gloss/gloss.toml (~/.config/gloss/gloss.toml on this Linux machine) with targets agy, claude and codex sharing one normalized flag interface (at least --prompt and --model), check each with gloss --dry-run, then call each harness for real through gloss from outside the repo"
+check = { gate = "command_succeed", run = "cd /tmp && test -f \"${XDG_CONFIG_HOME:-$HOME/.config}/gloss/gloss.toml\" && for t in agy claude codex; do gloss --dry-run $t --prompt x >/dev/null && gloss $t --prompt \"Reply with only the word pong\" </dev/null | grep -qi pong || exit 1; done" }
+
+[[step]]
+goal = "Review the dogfood config and runs with the reviewer agent: the global config sits in the XDG config folder, the three targets share one flag interface, each mapping matches that harness CLI, and every real call went through gloss; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+id = "c1"
+
+[[step]]
 id = "resolve-decisions"
 saga = "decisions"
 
