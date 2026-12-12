@@ -1,0 +1,5 @@
+version = 3
+ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
+uses = []
+
+[keys]

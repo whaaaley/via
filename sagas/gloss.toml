@@ -1,0 +1,146 @@
+version = 1
+name = "gloss"
+
+[[step]]
+id = "scaffold"
+label = "Scaffold"
+goal = "Set up the gloss repository layout from ../canon and ../parity: go.mod for github.com/whaaaley/gloss pinned to Go 1.27.4 with github.com/BurntSushi/toml v1.6.0, thin main.go delegating to src/cli with gcPercent=25 and procs=2, LICENSE (MIT), .gitignore, AGENTS.md and CLAUDE.md symlinks to README.md, scripts/check (lint, test, decisions), scripts/hooks/post-commit, scripts/ci/create-release.sh, .github/workflows/check.yaml and release.yaml, parity.toml comparing shared repo files against ../canon, starter decisions.toml at version 3, and placeholder README.md, SKILL.md, PLAN.md and src/cli/cli.go so scripts/check lint, test and decisions all pass"
+# Why: establishing the shared Go repository layout and checks first gives every later chapter a working build, test and rules check.
+check = { gate = "command_succeed", run = "test -d .git && for f in go.mod main.go LICENSE .gitignore AGENTS.md CLAUDE.md scripts/check scripts/issues scripts/hooks/post-commit scripts/ci/create-release.sh .github/workflows/check.yaml .github/workflows/release.yaml parity.toml decisions.toml README.md SKILL.md PLAN.md src/cli/cli.go; do test -e \"$f\" || exit 1; done && grep -q '^module github.com/whaaaley/gloss$' go.mod && scripts/check lint && scripts/check test && scripts/check decisions" }
+
+[[step]]
+id = "scaffold-review"
+goal = "Review the scaffold against ../canon and ../parity with the reviewer agent: module path, pinned Go version, main.go wrapper, scripts, CI workflows, parity.toml, symlinks and starter decisions.toml match the sibling Go repositories with no leftover names; fix each finding and mark it with saga resolve until it comes back clean"
+# Why: a second reader catches leftover names or drift from the sibling Go repositories before features build on them.
+check = { gate = "agent_review" }
+
+[[step]]
+id = "scaffold-commit"
+saga = "commit"
+
+[[step]]
+id = "contract-docs"
+label = "Design and contract"
+goal = "Write PLAN.md, README.md and SKILL.md specifying gloss as a microscopic, general-purpose TOML-configurable command runner that maps flags from one normalized CLI interface into many target commands with no domain-specific assumptions: the package tree under src/ (config, resolve, run, cli), the version 1 gloss.toml schema (named target commands, base argv, flag-to-argv mappings for value and boolean flags), the CLI grammar (gloss <name> [flags...] [-- <passthrough...>], help/--help, and any config-path or dry-run flag), config path resolution, direct exec with stdin/stdout/stderr and exit-code passthrough, realistic general-purpose TOML examples showing one flag interface mapped to multiple distinct CLIs, the model README pointer (../canon/README.md), and every exit-2 refusal (missing/invalid config, unknown target, unknown or unmapped flag, missing flag value, missing executable)"
+# Why: settling the TOML schema, flag map and CLI contract in the docs first keeps the implementation minimal and general-purpose and gives every later chapter one source of truth.
+check = { gate = "command_succeed", run = "test PLAN.md -nt \"$SAGA_STATE\" && test README.md -nt \"$SAGA_STATE\" && test SKILL.md -nt \"$SAGA_STATE\" && grep -qF 'gloss.toml' README.md && grep -qF 'version = 1' README.md && grep -qF 'src/config' PLAN.md && grep -qF 'src/resolve' PLAN.md && grep -qF 'src/run' PLAN.md && grep -qF 'src/cli' PLAN.md" }
+
+[[step]]
+id = "contract-review"
+goal = "Review PLAN.md, README.md and SKILL.md with the reviewer agent: gloss stays microscopic and general-purpose (pure TOML flag map and direct exec, no hardcoded tools or domain assumptions), every config field, flag rule and exit-2 refusal is unambiguous, and the examples show one normalized CLI mapping cleanly to multiple target commands; fix each finding and mark it with saga resolve until it comes back clean"
+# Why: a second reader catches ambiguity, scope creep or domain-specific leakage before the schema is locked in.
+check = { gate = "agent_review" }
+
+[[step]]
+id = "contract-signoff"
+goal = "Present the gloss.toml schema, flag mapping rules, CLI grammar and examples to the user in chat, apply any changes they ask for, then run saga advance and wait for their sign-off before writing code"
+# Why: the TOML schema and flag grammar are the entire public interface, so the user approves them before tests and code lock them in.
+check = { gate = "user_review" }
+
+[[step]]
+id = "contract-decisions"
+saga = "decisions"
+
+[[step]]
+id = "contract-commit"
+saga = "commit"
+
+[[step]]
+id = "config-api"
+label = "Config"
+goal = "Create src/config/config.go with the exported types and stub loading signatures matching PLAN.md and README.md: version 1 gloss.toml decoded strictly with github.com/BurntSushi/toml rejecting unknown keys, named target commands with base argv and flag mappings, and config path resolution; keep it formatted and go vet clean so failing tests compile against it"
+# Why: putting the package's exported API stub in place first lets table-driven tests compile cleanly and fail on assertions before implementation.
+check = { gate = "command_succeed", run = "test -s src/config/config.go && scripts/check lint" }
+
+[[step]]
+id = "config-tdd"
+saga = "tdd"
+
+[[step]]
+id = "config-decisions"
+saga = "decisions"
+
+[[step]]
+id = "config-commit"
+saga = "commit"
+
+[[step]]
+id = "resolve-api"
+label = "Flag mapping"
+goal = "Create src/resolve/resolve.go with the exported types and stub resolution signatures matching PLAN.md and README.md: pure transformation mapping a configured target name, normalized flags and raw passthrough args after -- into the target argv with deterministic ordering and zero I/O or os/exec; keep it formatted and go vet clean so failing tests compile against it"
+# Why: isolating flag mapping as a pure package lets every mapping form, passthrough case and refusal be tested deterministically without spawning processes.
+check = { gate = "command_succeed", run = "test -s src/resolve/resolve.go && scripts/check lint" }
+
+[[step]]
+id = "resolve-tdd"
+saga = "tdd"
+
+[[step]]
+id = "resolve-decisions"
+saga = "decisions"
+
+[[step]]
+id = "resolve-commit"
+saga = "commit"
+
+[[step]]
+id = "cli-api"
+label = "Runner and CLI"
+goal = "Create src/run/run.go (direct os/exec without a shell, inheriting stdin, stdout and stderr, returning the exact child exit code and refusing a missing executable) and update src/cli/cli.go with the Run entry point, flag parser and refusal writer matching PLAN.md and README.md, with an injectable runner so CLI tests run in memory; keep them formatted and go vet clean"
+# Why: separating the thin exec runner from CLI parsing keeps argument handling and refusals testable in memory while wiring main.go cleanly.
+check = { gate = "command_succeed", run = "test -s src/run/run.go && test -s src/cli/cli.go && scripts/check lint" }
+
+[[step]]
+id = "cli-tdd"
+saga = "tdd"
+
+[[step]]
+id = "cli-smoke"
+goal = "Build the compiled gloss binary into a temporary folder and verify end-to-end behavior: --help output, exit 2 refusal with usage on missing arguments or unknown target, and real subprocess execution forwarding stdin, stdout, stderr and non-zero exit codes across mapped flags and passthrough arguments, then remove the temporary binary"
+# Why: running the compiled binary proves main.go wiring, stdio forwarding and child exit-code propagation beyond in-memory unit tests.
+check = { gate = "command_succeed", run = "bin=$(mktemp -d) && trap 'rm -rf \"$bin\"' EXIT && go build -o \"$bin/gloss\" . && \"$bin/gloss\" --help | grep -q 'gloss' && { \"$bin/gloss\" 2>&1; test $? -eq 2; } | grep -q '^usage: ' && scripts/check lint && scripts/check test && scripts/check decisions" }
+
+[[step]]
+id = "cli-decisions"
+saga = "decisions"
+
+[[step]]
+id = "cli-commit"
+saga = "commit"
+
+[[step]]
+id = "readme"
+label = "README and SKILL"
+saga = "readme"
+
+[[step]]
+id = "parity"
+label = "Parity"
+goal = "Pin gloss's parity state against ../canon by running parity check once (reporting any request id to the user if not pinned yet) and settle every unexplained, missing or extra finding through the parity loop until parity check exits 0"
+# Why: aligning shared Go repository files with ../canon keeps CI, scripts and conventions in step across sibling tools.
+check = { gate = "command_succeed", run = "out=$(parity check 2>&1) && ! printf '%s\\n' \"$out\" | grep -qiE '^(unexplained|missing|extra|stale|to align|to-align)|not pinned yet|changed outside parity|^[a-z-]+ \\('" }
+
+[[step]]
+id = "final-check"
+label = "Final check"
+saga = "final-check"
+
+[[step]]
+id = "publish-release-signoff"
+label = "Publish"
+needs = ["final-check"]
+goal = "Show the user every commit that will be pushed to origin (whaaaley/gloss) with git log --oneline, and wait for their sign-off in the window before pushing"
+# Why: every pushed commit is published for good, and the first push also cuts the first release.
+check = { gate = "user_review" }
+
+[[step]]
+id = "publish-push"
+needs = ["publish-release-signoff"]
+saga = "push"
+
+[[step]]
+id = "publish-install"
+needs = ["publish-push"]
+goal = "Install the release the way README.md tells a user to, with go install github.com/whaaaley/gloss@latest into a temporary GOBIN, and run it to show its usage line"
+# Why: a release passes only once a user can install it through the Go module proxy.
+check = { gate = "command_succeed", run = "mod=$(go list -m) && bin=$(mktemp -d) && GOBIN=$bin GOFLAGS=-mod=mod go install \"$mod@latest\" && \"$(GOBIN=$bin go list -f '{{.Target}}' .)\" 2>&1 | grep -q '^usage: '" }
