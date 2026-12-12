@@ -32,6 +32,10 @@ func (e *UnexpectedValueError) Error() string {
 	return "flag --" + e.Flag + " takes no value"
 }
 
+func IsValue(mapping []string) bool {
+	return slices.ContainsFunc(mapping, func(element string) bool { return strings.Contains(element, "{}") })
+}
+
 func Argv(target config.Target, name string, args []string) ([]string, error) {
 	argv := append([]string{}, target.Argv...)
 	for i := 0; i < len(args); i++ {
@@ -48,7 +52,7 @@ func Argv(target config.Target, name string, args []string) ([]string, error) {
 		if !ok {
 			return nil, &UnknownFlagError{Target: name, Arg: "--" + flag}
 		}
-		if !slices.ContainsFunc(mapping, func(element string) bool { return strings.Contains(element, "{}") }) {
+		if !IsValue(mapping) {
 			if inline {
 				return nil, &UnexpectedValueError{Flag: flag}
 			}

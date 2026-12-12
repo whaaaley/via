@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -141,6 +142,104 @@ func TestRunsTheTarget(t *testing.T) {
 	})
 }
 
+func TestTargetHelp(t *testing.T) {
+	t.Run("prints target, config, argv and sorted flags with Go quoting", func(t *testing.T) {
+		dir := filepath.Join(t.TempDir(), "my project")
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(dir, "via.toml")
+		body := `version = 1
+
+[target.tool]
+argv = ["tool", "a \"b\""]
+flags.quiet = ["--silent"]
+flags.out = ["--output", "a \"{}\""]
+flags.header = ["--header", "{}"]
+`
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		got := invoke(t, dir, nil, nil, "tool", "--help")
+
+		want := "target tool\n" +
+			"config " + strconv.Quote(path) + "\n" +
+			"argv \"tool\" \"a \\\"b\\\"\"\n" +
+			"flag header value \"--header\" \"{}\"\n" +
+			"flag out value \"--output\" \"a \\\"{}\\\"\"\n" +
+			"flag quiet boolean \"--silent\"\n"
+		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
+			t.Fatalf("got exit %d, stderr %q, %d calls, stdout:\n%s\nwant:\n%s", got.code, got.stderr, len(got.calls), got.stdout, want)
+		}
+	})
+
+	t.Run("prints target, config and argv when the target maps no flags", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "via.toml")
+		if err := os.WriteFile(path, []byte("version = 1\n[target.bare]\nargv = [\"bare\"]\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		got := invoke(t, dir, nil, nil, "bare", "--help")
+
+		want := "target bare\nconfig " + strconv.Quote(path) + "\nargv \"bare\"\n"
+		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
+			t.Fatalf("got %#v; want stdout %q", got, want)
+		}
+	})
+
+	t.Run("--dry-run prints the same target mapping without running the target", func(t *testing.T) {
+		dir := project(t)
+		path := filepath.Join(dir, "via.toml")
+
+		got := invoke(t, dir, nil, nil, "--dry-run", "tool", "--help")
+
+		want := "target tool\n" +
+			"config " + strconv.Quote(path) + "\n" +
+			"argv \"tool\" \"--base\"\n" +
+			"flag out value \"--output\" \"{}\"\n" +
+			"flag quiet boolean \"--silent\"\n"
+		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
+			t.Fatalf("got %#v; want stdout %q", got, want)
+		}
+	})
+
+	t.Run("--config reads and prints the passed config path", func(t *testing.T) {
+		other := t.TempDir()
+		path := filepath.Join(other, "other.toml")
+		if err := os.WriteFile(path, []byte("version = 1\n[target.tool]\nargv = [\"other\"]\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		got := invoke(t, project(t), nil, nil, "--config", path, "tool", "--help")
+
+		want := "target tool\nconfig " + strconv.Quote(path) + "\nargv \"other\"\n"
+		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
+			t.Fatalf("got %#v; want stdout %q", got, want)
+		}
+	})
+
+	t.Run("--help after -- is passed through to the target", func(t *testing.T) {
+		got := invoke(t, project(t), nil, nil, "tool", "--", "--help")
+
+		want := []call{{argv: []string{"tool", "--base", "--help"}, stdin: "input"}}
+		if got.code != 5 || !reflect.DeepEqual(got.calls, want) {
+			t.Fatalf("got %#v; want calls %#v", got, want)
+		}
+	})
+
+	t.Run("--help beside another flag is refused as an unmapped flag", func(t *testing.T) {
+		for _, args := range [][]string{{"tool", "--quiet", "--help"}, {"tool", "--help", "--quiet"}} {
+			refused(t, invoke(t, project(t), nil, nil, args...), "via: target tool has no flag --help")
+		}
+	})
+
+	t.Run("an unknown target with --help is refused", func(t *testing.T) {
+		refused(t, invoke(t, project(t), nil, nil, "other", "--help"), "via: no target other in")
+	})
+}
+
 func TestRefusals(t *testing.T) {
 	t.Run("no arguments prints the usage line", func(t *testing.T) {
 		refused(t, invoke(t, project(t), nil, nil), "usage: via")
@@ -169,6 +268,16 @@ func TestRefusals(t *testing.T) {
 		}
 
 		refused(t, invoke(t, dir, nil, nil, "tool"), "version 2")
+	})
+
+	t.Run("a target mapping a flag named help", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "via.toml")
+		if err := os.WriteFile(path, []byte("version = 1\n[target.tool]\nargv = [\"tool\"]\nflags.help = [\"-h\"]\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		refused(t, invoke(t, dir, nil, nil, "tool"), "via: "+path+": target tool may not map a flag named help")
 	})
 
 	t.Run("an unknown target", func(t *testing.T) {

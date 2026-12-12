@@ -143,6 +143,11 @@ saga = "decisions"
 id = "c4"
 
 [[step]]
+goal = "Review the target help tests and implementation again with the reviewer agent: every rule in README.md has both sides tested and the implementation matches the contract and decisions; fix each finding and mark it with saga resolve until it comes back clean"
+check = { gate = "agent_review" }
+id = "c13"
+
+[[step]]
 saga = "commit"
 id = "c5"
 

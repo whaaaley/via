@@ -114,6 +114,16 @@ flags.quiet = ["--silent"]
 		}
 	})
 
+	t.Run("a flag name containing help other than help loads", func(t *testing.T) {
+		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.help-all = [\"--help\"]\n")
+
+		_, err := Load(path)
+
+		if err != nil {
+			t.Fatalf("Load error = %v", err)
+		}
+	})
+
 	refusals := []struct {
 		name, body, want string
 	}{
@@ -129,6 +139,7 @@ flags.quiet = ["--silent"]
 		{"target name with uppercase", "version = 1\n[target.Ls]\nargv = [\"ls\"]\n", "Ls"},
 		{"target name starting with a digit", "version = 1\n[target.1ls]\nargv = [\"ls\"]\n", "1ls"},
 		{"flag name with underscore", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.show_all = [\"-a\"]\n", "show_all"},
+		{"reserved flag name help", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.help = [\"-h\"]\n", ": target ls may not map a flag named help"},
 	}
 	for _, refusal := range refusals {
 		t.Run("refuses "+refusal.name, func(t *testing.T) {

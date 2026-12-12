@@ -3,6 +3,9 @@ package cli
 import (
 	"fmt"
 	"io"
+	"maps"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/whaaaley/via/src/config"
@@ -60,6 +63,10 @@ func Run(args []string, env Env) int {
 	if !ok {
 		return refuse(env, "via: no target "+name+" in "+path, "add [target."+name+"] to "+path+" or use another target")
 	}
+	if len(args) == 2 && args[1] == "--help" {
+		printTargetHelp(env.Stdout, name, path, target)
+		return 0
+	}
 	argv, err := resolve.Argv(target, name, args[1:])
 	if err != nil {
 		return refuse(env, "via: "+err.Error(), "fix the flags, putting positional arguments after --")
@@ -75,6 +82,28 @@ func Run(args []string, env Env) int {
 		return refuse(env, "via: cannot run "+argv[0]+": "+err.Error(), "install "+argv[0]+" or fix the argv in "+path)
 	}
 	return code
+}
+
+func printTargetHelp(w io.Writer, name, path string, target config.Target) {
+	fmt.Fprintf(w, "target %s\n", name)
+	fmt.Fprintf(w, "config %s\n", strconv.Quote(path))
+	fmt.Fprintf(w, "argv%s\n", quotedArgs(target.Argv))
+	for _, flag := range slices.Sorted(maps.Keys(target.Flags)) {
+		kind := "boolean"
+		if resolve.IsValue(target.Flags[flag]) {
+			kind = "value"
+		}
+		fmt.Fprintf(w, "flag %s %s%s\n", flag, kind, quotedArgs(target.Flags[flag]))
+	}
+}
+
+func quotedArgs(args []string) string {
+	var b strings.Builder
+	for _, arg := range args {
+		b.WriteByte(' ')
+		b.WriteString(strconv.Quote(arg))
+	}
+	return b.String()
 }
 
 func refuse(env Env, reason, next string) int {

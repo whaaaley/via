@@ -70,6 +70,9 @@ func Load(path string) (Config, error) {
 			if !name.MatchString(flag) {
 				return Config{}, fmt.Errorf("%s: flag name %s in target %s must be lowercase letters, digits and -, starting with a letter", path, flag, target)
 			}
+			if flag == "help" {
+				return Config{}, fmt.Errorf("%s: target %s may not map a flag named help", path, target)
+			}
 			if len(mapping) == 0 {
 				return Config{}, fmt.Errorf("%s: flag %s in target %s maps to no arguments", path, flag, target)
 			}

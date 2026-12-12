@@ -51,6 +51,7 @@ NAME
 
 SYNOPSIS
     via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...]
+    via [--config <path>] [--dry-run] <name> --help
     via help
 
 DESCRIPTION
@@ -68,6 +69,9 @@ OPTIONS
 
     help, --help
         Print this page.
+
+    <name> --help
+        Print the target's mapping instead of running it.
 
 EXIT STATUS
     0     help or --dry-run printed its output.
@@ -112,6 +116,7 @@ flags.header = ["--header={}"]
   A mapping holding `{}` in any element is a value flag; each `{}` is replaced with the value given.
   A mapping with no `{}` is a boolean flag.
 - A target name and a flag name are lowercase letters, digits and `-`, starting with a letter.
+- No target may map a flag named `help`, which `<name> --help` reserves.
 - Any other key, or a value of the wrong type, is a refusal.
 
 With that file, both of these save the page quietly:
@@ -133,6 +138,26 @@ via wget --quiet --out page.html -- https://example.com
 - Each flag appends its mapped arguments in the order the flags were given, so a flag given twice appends twice.
 - The final argv is the target's `argv`, then each flag's arguments, then every argument after the first `--`, unchanged.
 
+### Target help
+
+`via <name> --help`, with `--help` as the only argument after the name, prints the target's mapping to stdout and exits 0 without running it.
+`--help` after `--` is an ordinary passthrough argument, and `--help` beside other flags is a refusal like any unmapped flag.
+`--dry-run` has no effect on target help, which never runs the target, so `via --dry-run <name> --help` prints the same mapping.
+Each line is a keyword, then fields separated by single spaces, with every path and argument written as a Go-quoted string so spaces and quotes stay unambiguous:
+
+```
+target curl
+config "/home/me/project/via.toml"
+argv "curl" "--location"
+flag header value "--header" "{}"
+flag out value "--output" "{}"
+flag quiet boolean "--silent"
+```
+
+- `target` gives the name and `config` the path the target was read from.
+- `argv` lists the target's base argv.
+- Each `flag` line gives the flag's name, its kind, `value` or `boolean`, and the arguments it becomes, one line per flag, sorted by name.
+
 ### Running the target
 
 via runs the argv directly, with the target reading via's stdin and writing via's stdout and stderr, and exits with the target's exit status.
@@ -147,6 +172,7 @@ via writes every refusal to stderr as one reason line, either the usage line or 
 - no config found: `via: no via.toml in the current folder or <XDG path>`;
 - a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target with an empty `argv`, a flag with an empty mapping, or a target or flag name outside the allowed characters;
 - an unknown target: `via: no target <name> in <config path>`;
+- a target that maps a flag named `help`: `via: <config path>: target <name> may not map a flag named help`;
 - a flag the target does not map, or a short flag or bare word before `--`: `via: target <name> has no flag <arg>`;
 - a value flag with no value after it: `via: flag --<flag> needs a value`;
 - a value given to a boolean flag: `via: flag --<flag> takes no value`;

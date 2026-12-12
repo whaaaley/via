@@ -5,6 +5,7 @@ const page = `NAME
 
 SYNOPSIS
     via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...]
+    via [--config <path>] [--dry-run] <name> --help
     via help
 
 DESCRIPTION
@@ -22,6 +23,9 @@ OPTIONS
 
     help, --help
         Print this page.
+
+    <name> --help
+        Print the target's mapping instead of running it.
 
 EXIT STATUS
     0     help or --dry-run printed its output.

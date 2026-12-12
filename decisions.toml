@@ -145,3 +145,48 @@ claims = [
 body = """
 config, resolve and run return errors, and src/cli alone turns them into a reason line, a next: line and exit 2, so every refusal reads the same.
 """
+
+[[rule]]
+id = "D-0011"
+title = "Target help prints a quoted, sorted mapping and reserves help"
+paths = ["README.md"]
+claims = [
+  { op = "contains", value = "No target may map a flag named `help`, which `<name> --help` reserves." },
+  { op = "contains", value = "with `--help` as the only argument after the name, prints the target's mapping to stdout and exits 0 without running it." },
+  { op = "contains", value = "one line per flag, sorted by name." },
+]
+body = """
+via <name> --help prints the target name, config path, base argv and sorted flag mappings with Go-quoted paths and arguments so agents and users can inspect a target without running it.
+Reserving the flag name help keeps <name> --help unambiguous while --help after -- stays a passthrough argument.
+"""
+
+[[rule.rejected]]
+option = "Add a separate inspect subcommand instead of reserving --help"
+why = """
+A separate subcommand adds another verb to the CLI grammar and collides with a target of the same name, whereas <name> --help uses the standard help flag without adding a verb.
+"""
+
+[[rule]]
+id = "D-0012"
+title = "Target help shares resolve.IsValue and prints deterministic quoted lines"
+paths = ["src/cli/cli.go"]
+claims = [
+  { op = "contains", value = "resolve.IsValue(" },
+  { op = "contains", value = "slices.Sorted(maps.Keys(target.Flags))" },
+  { op = "contains", value = "strconv.Quote(" },
+]
+body = """
+src/cli decides each flag's kind with resolve.IsValue, sorts flag names before printing, and Go-quotes every path and argument so target help stays in step with flag resolution and parses unambiguously.
+"""
+
+[[rule]]
+id = "D-0013"
+title = "Config refuses a flag named help"
+paths = ["src/config/config.go"]
+claims = [
+  { op = "contains", value = "flag == \"help\"" },
+  { op = "contains", value = "may not map a flag named help" },
+]
+body = """
+src/config refuses any target mapping a flag named help at load time so <name> --help never conflicts with a configured flag.
+"""

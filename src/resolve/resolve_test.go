@@ -18,6 +18,20 @@ var target = config.Target{
 	},
 }
 
+func TestIsValue(t *testing.T) {
+	t.Run("a mapping holding {} is a value flag", func(t *testing.T) {
+		if !IsValue([]string{"--output", "{}"}) || !IsValue([]string{"--header={}"}) {
+			t.Fatal("IsValue = false; want true")
+		}
+	})
+
+	t.Run("a mapping with no {} is a boolean flag", func(t *testing.T) {
+		if IsValue([]string{"--silent"}) {
+			t.Fatal("IsValue = true; want false")
+		}
+	})
+}
+
 func TestArgv(t *testing.T) {
 	cases := []struct {
 		name string
