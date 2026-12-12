@@ -1,7 +1,7 @@
 {
   "saga": {
     "round_cap": 10,
-    "agent_review": "sh scripts/review --model gemini-4-hydrogen",
+    "agent_review": "sh scripts/review --conversation 3f52925b-e6fd-4393-9e0b-405056f307f8 --model gemini-4-neon-high",
     "issues": "sh scripts/issues",
     "features": {
       "auto_advance": true,
