@@ -26,10 +26,10 @@ func env(values map[string]string) func(string) string {
 }
 
 func TestFind(t *testing.T) {
-	t.Run("the current folder's gloss.toml wins over the XDG one", func(t *testing.T) {
+	t.Run("the current folder's via.toml wins over the XDG one", func(t *testing.T) {
 		dir, xdg := t.TempDir(), t.TempDir()
-		local := write(t, dir, "gloss.toml", "version = 1\n")
-		write(t, xdg, "gloss/gloss.toml", "version = 1\n")
+		local := write(t, dir, "via.toml", "version = 1\n")
+		write(t, xdg, "via/via.toml", "version = 1\n")
 
 		got, err := Find(dir, env(map[string]string{"XDG_CONFIG_HOME": xdg}))
 
@@ -40,7 +40,7 @@ func TestFind(t *testing.T) {
 
 	t.Run("XDG_CONFIG_HOME is read when the current folder has none", func(t *testing.T) {
 		dir, xdg := t.TempDir(), t.TempDir()
-		global := write(t, xdg, "gloss/gloss.toml", "version = 1\n")
+		global := write(t, xdg, "via/via.toml", "version = 1\n")
 
 		got, err := Find(dir, env(map[string]string{"XDG_CONFIG_HOME": xdg}))
 
@@ -51,7 +51,7 @@ func TestFind(t *testing.T) {
 
 	t.Run("an unset XDG_CONFIG_HOME falls back to HOME/.config", func(t *testing.T) {
 		dir, home := t.TempDir(), t.TempDir()
-		global := write(t, home, ".config/gloss/gloss.toml", "version = 1\n")
+		global := write(t, home, ".config/via/via.toml", "version = 1\n")
 
 		got, err := Find(dir, env(map[string]string{"HOME": home}))
 
@@ -63,7 +63,7 @@ func TestFind(t *testing.T) {
 	t.Run("no XDG_CONFIG_HOME and no HOME reads only the current folder", func(t *testing.T) {
 		dir := t.TempDir()
 		t.Chdir(dir)
-		write(t, dir, ".config/gloss/gloss.toml", "version = 1\n")
+		write(t, dir, ".config/via/via.toml", "version = 1\n")
 
 		_, err := Find(t.TempDir(), env(nil))
 
@@ -85,7 +85,7 @@ func TestFind(t *testing.T) {
 
 func TestLoad(t *testing.T) {
 	t.Run("a valid config decodes targets, argv and flags", func(t *testing.T) {
-		path := write(t, t.TempDir(), "gloss.toml", `version = 1
+		path := write(t, t.TempDir(), "via.toml", `version = 1
 
 [target.fetch]
 argv = ["fetch", "--follow"]
@@ -105,7 +105,7 @@ flags.quiet = ["--silent"]
 	})
 
 	t.Run("a target with no flags table loads", func(t *testing.T) {
-		path := write(t, t.TempDir(), "gloss.toml", "version = 1\n[target.ls]\nargv = [\"ls\"]\n")
+		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.ls]\nargv = [\"ls\"]\n")
 
 		_, err := Load(path)
 
@@ -117,7 +117,7 @@ flags.quiet = ["--silent"]
 	refusals := []struct {
 		name, body, want string
 	}{
-		{"invalid TOML", "version = \n", "gloss.toml"},
+		{"invalid TOML", "version = \n", "via.toml"},
 		{"version other than 1", "version = 2\n", "version 2"},
 		{"missing version", "[target.ls]\nargv = [\"ls\"]\n", "version 0"},
 		{"unknown top-level key", "version = 1\nextra = true\n", "extra"},
@@ -132,7 +132,7 @@ flags.quiet = ["--silent"]
 	}
 	for _, refusal := range refusals {
 		t.Run("refuses "+refusal.name, func(t *testing.T) {
-			path := write(t, t.TempDir(), "gloss.toml", refusal.body)
+			path := write(t, t.TempDir(), "via.toml", refusal.body)
 
 			_, err := Load(path)
 

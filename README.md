@@ -1,60 +1,60 @@
-# gloss
+# via
 
-[![Release](https://github.com/whaaaley/gloss/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/gloss/actions/workflows/release.yaml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/gloss.svg)](https://pkg.go.dev/github.com/whaaaley/gloss)
+[![Release](https://github.com/whaaaley/via/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/via/actions/workflows/release.yaml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/via.svg)](https://pkg.go.dev/github.com/whaaaley/via)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-gloss is a command-line tool that maps flags from one normalized command line into the flags of configured target commands, then runs the target.
+via is a command-line tool that maps flags from one normalized command line into the flags of configured target commands, then runs the target.
 
 <!-- Workaround: Antigravity stops at the repo root, so this imports the workspace instructions. -->
 @[agent instructions](../agent-instructions/AGENTS.md)
 
 Different tools spell the same option differently: `curl -o out.html` and `wget -O out.html` both save to a file.
-gloss reads one file, `gloss.toml`, where each target names a command and says how each normalized flag becomes that command's arguments.
-`gloss curl --out page.html -- https://example.com` and `gloss wget --out page.html -- https://example.com` then take the same flags.
+via reads one file, `via.toml`, where each target names a command and says how each normalized flag becomes that command's arguments.
+`via curl --out page.html -- https://example.com` and `via wget --out page.html -- https://example.com` then take the same flags.
 
-gloss knows nothing about any tool: every target, flag and argument comes from `gloss.toml`.
+via knows nothing about any tool: every target, flag and argument comes from `via.toml`.
 It never starts a shell, so no argument is split, expanded or quoted on the way to the target.
 
 ## Background
 
 A script, alias or agent harness that drives several similar tools ends up with a wrapper per tool, each translating flags by hand in shell.
 Task runners such as `just`, `mise` and `go-task` run shell recipes, so each target still needs its own glue.
-gloss replaces that glue with data: a table from normalized flag to target argv, applied the same way for every target.
+via replaces that glue with data: a table from normalized flag to target argv, applied the same way for every target.
 
 ## Install
 
-gloss is a single Go program.
+via is a single Go program.
 
-1. Install gloss with the Go version `go.mod` names, or later:
+1. Install via with the Go version `go.mod` names, or later:
 
    ```sh
-   go install github.com/whaaaley/gloss@latest
+   go install github.com/whaaaley/via@latest
    ```
 
-2. `go install` puts `gloss` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
-   To check, run `gloss help`, which prints the usage page below.
+2. `go install` puts `via` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
+   To check, run `via help`, which prints the usage page below.
 
 ## A first run
 
-1. Write `gloss.toml` in the current folder, as [The config file](#the-config-file) shows.
-2. Run `gloss --dry-run <name> [flags...]` to print the argv gloss would run, one argument per line.
+1. Write `via.toml` in the current folder, as [The config file](#the-config-file) shows.
+2. Run `via --dry-run <name> [flags...]` to print the argv via would run, one argument per line.
 3. Drop `--dry-run` to run it.
 
 ## Usage
 
-`gloss help` prints this page, and `gloss --help` prints the same.
+`via help` prints this page, and `via --help` prints the same.
 
 ```
 NAME
-    gloss - map normalized flags onto a configured command and run it
+    via - map normalized flags onto a configured command and run it
 
 SYNOPSIS
-    gloss [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...]
-    gloss help
+    via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...]
+    via help
 
 DESCRIPTION
-    gloss reads gloss.toml, finds the target called <name>, turns each
+    via reads via.toml, finds the target called <name>, turns each
     flag into the arguments the target maps it to, appends every
     argument after --, and runs the result directly, with no shell.
 
@@ -63,7 +63,7 @@ OPTIONS
         Read the config from <path> instead of searching for it.
 
     --dry-run
-        Print the argv gloss would run, one argument per line, instead
+        Print the argv via would run, one argument per line, instead
         of running it.
 
     help, --help
@@ -71,15 +71,15 @@ OPTIONS
 
 EXIT STATUS
     0     help or --dry-run printed its output.
-    2     gloss refused to run, printing why on stderr.
+    2     via refused to run, printing why on stderr.
     other the target's own exit status, or 128 plus the signal number
           that ended it.
 
 FILES
-    ./gloss.toml
+    ./via.toml
         Read first, from the current folder.
-    $XDG_CONFIG_HOME/gloss/gloss.toml
-        Read when ./gloss.toml is absent; XDG_CONFIG_HOME defaults to
+    $XDG_CONFIG_HOME/via/via.toml
+        Read when ./via.toml is absent; XDG_CONFIG_HOME defaults to
         ~/.config.
 ```
 
@@ -87,7 +87,7 @@ FILES
 
 ### The config file
 
-`gloss.toml` holds `version = 1` and one `[target.<name>]` table per target:
+`via.toml` holds `version = 1` and one `[target.<name>]` table per target:
 
 ```toml
 version = 1
@@ -117,16 +117,16 @@ flags.header = ["--header={}"]
 With that file, both of these save the page quietly:
 
 ```sh
-gloss curl --quiet --out page.html -- https://example.com
+via curl --quiet --out page.html -- https://example.com
 # runs: curl --location --silent --output page.html https://example.com
 
-gloss wget --quiet --out page.html -- https://example.com
+via wget --quiet --out page.html -- https://example.com
 # runs: wget --quiet --output-document=page.html https://example.com
 ```
 
 ### How flags map
 
-- gloss's own options, `--config` and `--dry-run`, come before `<name>`.
+- via's own options, `--config` and `--dry-run`, come before `<name>`.
 - Every argument after `<name>` and before `--` is a long flag: `--flag`, `--flag value` or `--flag=value`.
 - A value flag takes the next argument, or the text after `=`, as its value, even when that text is empty or starts with `-`.
 - A boolean flag takes no value, so `--flag=value` on it is a refusal.
@@ -135,31 +135,31 @@ gloss wget --quiet --out page.html -- https://example.com
 
 ### Running the target
 
-gloss runs the argv directly, with the target reading gloss's stdin and writing gloss's stdout and stderr, and exits with the target's exit status.
-A target ended by a signal makes gloss exit with 128 plus that signal's number.
+via runs the argv directly, with the target reading via's stdin and writing via's stdout and stderr, and exits with the target's exit status.
+A target ended by a signal makes via exit with 128 plus that signal's number.
 
 ### Exit codes and refusals
 
-gloss writes every refusal to stderr as one reason line, either the usage line or a line starting `gloss: `, followed by a `next:` line, and exits 2:
+via writes every refusal to stderr as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line, and exits 2:
 
-- no `<name>`, or an unknown option before it: `usage: gloss [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | gloss help`;
-- `--config` with no path after it: `gloss: --config needs a path`;
-- no config found: `gloss: no gloss.toml in the current folder or <XDG path>`;
+- no `<name>`, or an unknown option before it: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;
+- `--config` with no path after it: `via: --config needs a path`;
+- no config found: `via: no via.toml in the current folder or <XDG path>`;
 - a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target with an empty `argv`, a flag with an empty mapping, or a target or flag name outside the allowed characters;
-- an unknown target: `gloss: no target <name> in <config path>`;
-- a flag the target does not map, or a short flag or bare word before `--`: `gloss: target <name> has no flag <arg>`;
-- a value flag with no value after it: `gloss: flag --<flag> needs a value`;
-- a value given to a boolean flag: `gloss: flag --<flag> takes no value`;
-- an executable not found on `PATH` or not runnable: `gloss: cannot run <executable>: <reason>`.
+- an unknown target: `via: no target <name> in <config path>`;
+- a flag the target does not map, or a short flag or bare word before `--`: `via: target <name> has no flag <arg>`;
+- a value flag with no value after it: `via: flag --<flag> needs a value`;
+- a value given to a boolean flag: `via: flag --<flag> takes no value`;
+- an executable not found on `PATH` or not runnable: `via: cannot run <executable>: <reason>`.
 
 ## Project structure
 
 ```
 main.go          sets GC and processor limits, then calls src/cli
-src/config/      finds, reads and validates gloss.toml
+src/config/      finds, reads and validates via.toml
 src/resolve/     turns a target and flags into the final argv
 src/run/         runs an argv with stdio and exit status passed through
-src/cli/         parses gloss's own arguments, prints help and refusals
+src/cli/         parses via's own arguments, prints help and refusals
 ```
 
 ## Testing instructions

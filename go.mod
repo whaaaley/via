@@ -1,4 +1,4 @@
-module github.com/whaaaley/gloss
+module github.com/whaaaley/via
 
 go 1.27.4
 

@@ -1,4 +1,4 @@
-// Package cli reads gloss's arguments and runs the command they name.
+// Package cli reads via's arguments and runs the command they name.
 package cli
 
 import (
@@ -6,9 +6,9 @@ import (
 	"io"
 )
 
-const usage = "usage: gloss <name> [flags...] [-- <passthrough...>] | gloss help"
+const usage = "usage: via <name> [flags...] [-- <passthrough...>] | via help"
 
-// Run handles one gloss invocation and returns its exit code.
+// Run handles one via invocation and returns its exit code.
 func Run(args []string, dir string, stdout io.Writer) int {
 	fmt.Fprintln(stdout, usage)
 	return 2

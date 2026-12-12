@@ -21,19 +21,19 @@ type Config struct {
 	Targets map[string]Target `toml:"target"`
 }
 
-var ErrNotFound = errors.New("no gloss.toml found")
+var ErrNotFound = errors.New("no via.toml found")
 
 // name matches a lowercase target or flag name: a letter, then letters, digits and dashes.
 var name = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 func Find(dir string, getenv func(string) string) (string, error) {
-	paths := []string{filepath.Join(dir, "gloss.toml")}
+	paths := []string{filepath.Join(dir, "via.toml")}
 	base := getenv("XDG_CONFIG_HOME")
 	if base == "" && getenv("HOME") != "" {
 		base = filepath.Join(getenv("HOME"), ".config")
 	}
 	if base != "" {
-		paths = append(paths, filepath.Join(base, "gloss", "gloss.toml"))
+		paths = append(paths, filepath.Join(base, "via", "via.toml"))
 	}
 	for _, path := range paths {
 		if _, err := os.Stat(path); err == nil {
@@ -57,7 +57,7 @@ func Load(path string) (Config, error) {
 		return Config{}, fmt.Errorf("%s: unknown key %s", path, strings.Join(keys, ", "))
 	}
 	if config.Version != 1 {
-		return Config{}, fmt.Errorf("%s has version %d, and this gloss reads version 1", path, config.Version)
+		return Config{}, fmt.Errorf("%s has version %d, and this via reads version 1", path, config.Version)
 	}
 	for target, spec := range config.Targets {
 		if !name.MatchString(target) {
