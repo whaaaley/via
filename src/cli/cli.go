@@ -2,7 +2,6 @@ package cli
 
 import (
 	"errors"
-	"fmt"
 	"io"
 	"maps"
 	"path/filepath"
@@ -17,23 +16,19 @@ import (
 
 const usage = "usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help"
 
-type Runner func(argv []string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
-
-type Piper func(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
-
 type Env struct {
 	Dir    string
 	Getenv func(string) string
 	Stdin  io.Reader
 	Stdout io.Writer
 	Stderr io.Writer
-	Run    Runner
-	Pipe   Piper
+	Run    func(argv []string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
+	Pipe   func(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
 }
 
 func Run(args []string, env Env) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
-		fmt.Fprint(env.Stdout, page)
+		io.WriteString(env.Stdout, page)
 		return 0
 	}
 	path, dryRun := "", false
@@ -78,14 +73,9 @@ func Run(args []string, env Env) int {
 		return refuse(env, "via: "+err.Error(), "run via "+name+" --help to see the target's flags, and put positional arguments after --")
 	}
 	if dryRun {
-		for _, arg := range argv {
-			fmt.Fprintln(env.Stdout, arg)
-		}
+		io.WriteString(env.Stdout, strings.Join(argv, "\n")+"\n")
 		if len(target.Output) > 0 {
-			fmt.Fprintln(env.Stdout, "|")
-			for _, arg := range target.Output {
-				fmt.Fprintln(env.Stdout, arg)
-			}
+			io.WriteString(env.Stdout, "|\n"+strings.Join(target.Output, "\n")+"\n")
 		}
 		return 0
 	}
@@ -106,32 +96,32 @@ func Run(args []string, env Env) int {
 }
 
 func printTargetHelp(w io.Writer, name, path string, target config.Target) {
-	fmt.Fprintf(w, "target %s\n", name)
-	fmt.Fprintf(w, "config %s\n", strconv.Quote(path))
-	fmt.Fprintf(w, "argv%s\n", quotedArgs(target.Argv))
+	var b strings.Builder
+	appendQuoted := func(args []string) {
+		for _, arg := range args {
+			b.WriteByte(' ')
+			b.WriteString(strconv.Quote(arg))
+		}
+		b.WriteByte('\n')
+	}
+	b.WriteString("target " + name + "\nconfig " + strconv.Quote(path) + "\nargv")
+	appendQuoted(target.Argv)
 	if len(target.Output) > 0 {
-		fmt.Fprintf(w, "output%s\n", quotedArgs(target.Output))
+		b.WriteString("output")
+		appendQuoted(target.Output)
 	}
 	for _, flag := range slices.Sorted(maps.Keys(target.Flags)) {
 		kind := "boolean"
 		if resolve.IsValue(target.Flags[flag]) {
 			kind = "value"
 		}
-		fmt.Fprintf(w, "flag %s %s%s\n", flag, kind, quotedArgs(target.Flags[flag]))
+		b.WriteString("flag " + flag + " " + kind)
+		appendQuoted(target.Flags[flag])
 	}
-}
-
-func quotedArgs(args []string) string {
-	var b strings.Builder
-	for _, arg := range args {
-		b.WriteByte(' ')
-		b.WriteString(strconv.Quote(arg))
-	}
-	return b.String()
+	io.WriteString(w, b.String())
 }
 
 func refuse(env Env, reason, next string) int {
-	fmt.Fprintln(env.Stderr, reason)
-	fmt.Fprintln(env.Stderr, "next: "+next)
+	io.WriteString(env.Stderr, reason+"\nnext: "+next+"\n")
 	return 2
 }

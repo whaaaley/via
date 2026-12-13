@@ -126,14 +126,8 @@ func Pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stde
 
 	targetCode, targetErr := exitCode(targetCmd.Wait())
 	filterCode, filterErr := exitCode(filterCmd.Wait())
-	if targetErr != nil {
-		return 0, targetErr
+	if targetErr != nil || targetCode != 0 {
+		return targetCode, targetErr
 	}
-	if targetCode != 0 {
-		return targetCode, nil
-	}
-	if filterErr != nil {
-		return 0, filterErr
-	}
-	return filterCode, nil
+	return filterCode, filterErr
 }

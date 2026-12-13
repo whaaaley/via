@@ -28,18 +28,20 @@ var ErrNotFound = errors.New("no via.toml found")
 var name = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
 
 func Find(dir string, getenv func(string) string) (string, error) {
-	paths := []string{filepath.Join(dir, "via.toml")}
+	local := filepath.Join(dir, "via.toml")
+	if _, err := os.Stat(local); err == nil {
+		return local, nil
+	}
 	base := getenv("XDG_CONFIG_HOME")
 	if base == "" && getenv("HOME") != "" {
 		base = filepath.Join(getenv("HOME"), ".config")
 	}
-	if base != "" {
-		paths = append(paths, filepath.Join(base, "via", "via.toml"))
+	if base == "" {
+		return "", ErrNotFound
 	}
-	for _, path := range paths {
-		if _, err := os.Stat(path); err == nil {
-			return path, nil
-		}
+	global := filepath.Join(base, "via", "via.toml")
+	if _, err := os.Stat(global); err == nil {
+		return global, nil
 	}
 	return "", ErrNotFound
 }
