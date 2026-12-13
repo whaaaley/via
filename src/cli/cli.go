@@ -73,10 +73,19 @@ func Run(args []string, env Env) int {
 		return refuse(env, "via: "+err.Error(), "run via "+name+" --help to see the target's flags, and put positional arguments after --")
 	}
 	if dryRun {
-		io.WriteString(env.Stdout, strings.Join(argv, "\n")+"\n")
-		if len(target.Output) > 0 {
-			io.WriteString(env.Stdout, "|\n"+strings.Join(target.Output, "\n")+"\n")
+		var b strings.Builder
+		for _, arg := range argv {
+			b.WriteString(arg)
+			b.WriteByte('\n')
 		}
+		if len(target.Output) > 0 {
+			b.WriteString("|\n")
+			for _, arg := range target.Output {
+				b.WriteString(arg)
+				b.WriteByte('\n')
+			}
+		}
+		io.WriteString(env.Stdout, b.String())
 		return 0
 	}
 	var code int
@@ -104,18 +113,24 @@ func printTargetHelp(w io.Writer, name, path string, target config.Target) {
 		}
 		b.WriteByte('\n')
 	}
-	b.WriteString("target " + name + "\nconfig " + strconv.Quote(path) + "\nargv")
+	b.WriteString("target ")
+	b.WriteString(name)
+	b.WriteString("\nconfig ")
+	b.WriteString(strconv.Quote(path))
+	b.WriteString("\nargv")
 	appendQuoted(target.Argv)
 	if len(target.Output) > 0 {
 		b.WriteString("output")
 		appendQuoted(target.Output)
 	}
 	for _, flag := range slices.Sorted(maps.Keys(target.Flags)) {
-		kind := "boolean"
+		b.WriteString("flag ")
+		b.WriteString(flag)
 		if resolve.IsValue(target.Flags[flag]) {
-			kind = "value"
+			b.WriteString(" value")
+		} else {
+			b.WriteString(" boolean")
 		}
-		b.WriteString("flag " + flag + " " + kind)
 		appendQuoted(target.Flags[flag])
 	}
 	io.WriteString(w, b.String())

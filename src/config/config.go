@@ -5,10 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 
-	"github.com/BurntSushi/toml"
+	"github.com/pelletier/go-toml/v2"
 )
 
 type Target struct {
@@ -24,8 +23,18 @@ type Config struct {
 
 var ErrNotFound = errors.New("no via.toml found")
 
-// name matches a lowercase target or flag name: a letter, then letters, digits and dashes.
-var name = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+func validName(s string) bool {
+	if len(s) == 0 || s[0] < 'a' || s[0] > 'z' {
+		return false
+	}
+	for i := 1; i < len(s); i++ {
+		c := s[i]
+		if (c < 'a' || c > 'z') && (c < '0' || c > '9') && c != '-' {
+			return false
+		}
+	}
+	return true
+}
 
 func Find(dir string, getenv func(string) string) (string, error) {
 	local := filepath.Join(dir, "via.toml")
@@ -47,33 +56,40 @@ func Find(dir string, getenv func(string) string) (string, error) {
 }
 
 func Load(path string) (Config, error) {
-	var config Config
-	meta, err := toml.DecodeFile(path, &config)
+	f, err := os.Open(path)
 	if err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
-	if undecoded := meta.Undecoded(); len(undecoded) > 0 {
-		keys := make([]string, len(undecoded))
-		for i, key := range undecoded {
-			keys[i] = key.String()
+	defer f.Close()
+	var config Config
+	dec := toml.NewDecoder(f)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&config); err != nil {
+		var strict *toml.StrictMissingError
+		if errors.As(err, &strict) {
+			keys := make([]string, len(strict.Errors))
+			for i, e := range strict.Errors {
+				keys[i] = strings.Join(e.Key(), ".")
+			}
+			return Config{}, fmt.Errorf("%s: unknown key %s", path, strings.Join(keys, ", "))
 		}
-		return Config{}, fmt.Errorf("%s: unknown key %s", path, strings.Join(keys, ", "))
+		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
 	if config.Version != 1 {
 		return Config{}, fmt.Errorf("%s has version %d, and via reads version 1", path, config.Version)
 	}
 	for target, spec := range config.Targets {
-		if !name.MatchString(target) {
+		if !validName(target) {
 			return Config{}, fmt.Errorf("%s: target name %s must be lowercase letters, digits and -, starting with a letter", path, target)
 		}
 		if len(spec.Argv) == 0 {
 			return Config{}, fmt.Errorf("%s: target %s needs a non-empty argv", path, target)
 		}
-		if meta.IsDefined("target", target, "output") && len(spec.Output) == 0 {
+		if spec.Output != nil && len(spec.Output) == 0 {
 			return Config{}, fmt.Errorf("%s: target %s needs a non-empty output", path, target)
 		}
 		for flag, mapping := range spec.Flags {
-			if !name.MatchString(flag) {
+			if !validName(flag) {
 				return Config{}, fmt.Errorf("%s: flag name %s in target %s must be lowercase letters, digits and -, starting with a letter", path, flag, target)
 			}
 			if flag == "help" {

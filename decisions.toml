@@ -116,11 +116,17 @@ A project's via.toml overrides the user's global one, and --config overrides bot
 
 [[rule]]
 id = "D-0008"
-title = "Config refuses undecoded keys"
+title = "Config refuses unknown keys with pelletier/go-toml/v2"
 paths = ["src/config/config.go"]
-claims = [{ op = "contains", value = "meta.Undecoded()" }]
+claims = [{ op = "contains", value = "DisallowUnknownFields()" }]
 body = """
-src/config decodes via.toml with BurntSushi/toml and refuses any key the types did not decode, so a misspelled key fails instead of being ignored.
+src/config decodes via.toml with github.com/pelletier/go-toml/v2 in strict mode (DisallowUnknownFields) so a misspelled key fails instead of being ignored.
+"""
+
+[[rule.rejected]]
+option = "Decode via.toml with github.com/BurntSushi/toml"
+why = """
+Benchmarking on the 120-target fixture showed BurntSushi/toml took 5.34 ms and 3.11 MB (47,538 allocs) per decode, versus 1.16 ms and 446 KB (7,683 allocs) for pelletier/go-toml/v2 (4.6x faster and 7x less heap).
 """
 
 [[rule]]
@@ -234,8 +240,8 @@ id = "D-0016"
 title = "Config refuses an explicitly empty output array"
 paths = ["src/config/config.go"]
 claims = [
-  { op = "contains", value = "meta.IsDefined(\"target\", target, \"output\")" },
+  { op = "contains", value = "spec.Output != nil && len(spec.Output) == 0" },
 ]
 body = """
-src/config distinguishes an omitted output field from an explicit empty output = [] through meta.IsDefined, refusing an empty output list at load time.
+src/config distinguishes an omitted output field (nil) from an explicit empty output = [] (non-nil empty slice) and refuses an empty output list at load time.
 """

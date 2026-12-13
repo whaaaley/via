@@ -143,6 +143,43 @@ output = ["jq", "-r", "-f", "fetch.jq"]
 		}
 	})
 
+	t.Run("decodes comments, escapes, literal and multiline strings, multiline arrays, inline tables and subtables", func(t *testing.T) {
+		body := "# top comment\n" +
+			"version = 1 # inline comment\n\n" +
+			"[target.tool]\n" +
+			"argv = [\n" +
+			"  \"tool\", # comment inside array\n" +
+			"  'raw\\path',\n" +
+			"  \"a\\\"b\\n\\t\\u0041\\U00000042\",\n" +
+			"  \"\"\"\nline1 \\\n  line2\"\"\",\n" +
+			"  '''\nlit\\n''',\n" +
+			"]\n" +
+			"output = [\"jq\", \"-r\"]\n" +
+			"flags = { quiet = [\"-q\"] }\n\n" +
+			"[target.sub]\n" +
+			"argv = [\"sub\"]\n" +
+			"[target.sub.flags]\n" +
+			"\"out\" = [\"-o\", \"{}\"]\n"
+		path := write(t, t.TempDir(), "via.toml", body)
+
+		got, err := Load(path)
+
+		want := Config{Version: 1, Targets: map[string]Target{
+			"tool": {
+				Argv:   []string{"tool", `raw\path`, "a\"b\n\tAB", "line1 line2", `lit\n`},
+				Output: []string{"jq", "-r"},
+				Flags:  map[string][]string{"quiet": {"-q"}},
+			},
+			"sub": {
+				Argv:  []string{"sub"},
+				Flags: map[string][]string{"out": {"-o", "{}"}},
+			},
+		}}
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Fatalf("Load = %#v, %v; want %#v", got, err, want)
+		}
+	})
+
 	refusals := []struct {
 		name, body, want string
 	}{
@@ -151,16 +188,27 @@ output = ["jq", "-r", "-f", "fetch.jq"]
 		{"missing version", "[target.ls]\nargv = [\"ls\"]\n", "has version 0, and via reads version 1"},
 		{"unknown top-level key", "version = 1\nextra = true\n", "extra"},
 		{"unknown target key", "version = 1\n[target.ls]\nargv = [\"ls\"]\nshell = true\n", "shell"},
-		{"wrong value type", "version = 1\n[target.ls]\nargv = \"ls\"\n", "argv"},
-		{"empty argv", "version = 1\n[target.ls]\nargv = []\n", "argv"},
-		{"missing argv", "version = 1\n[target.ls]\nflags.all = [\"-a\"]\n", "argv"},
-		{"empty output", "version = 1\n[target.ls]\nargv = [\"ls\"]\noutput = []\n", "output"},
-		{"wrong output type", "version = 1\n[target.ls]\nargv = [\"ls\"]\noutput = \"jq\"\n", "output"},
+		{"wrong value type", "version = 1\n[target.ls]\nargv = \"ls\"\n", "Target.Argv"},
+		{"empty argv", "version = 1\n[target.ls]\nargv = []\n", "needs a non-empty argv"},
+		{"missing argv", "version = 1\n[target.ls]\nflags.all = [\"-a\"]\n", "needs a non-empty argv"},
+		{"empty output", "version = 1\n[target.ls]\nargv = [\"ls\"]\noutput = []\n", "needs a non-empty output"},
+		{"wrong output type", "version = 1\n[target.ls]\nargv = [\"ls\"]\noutput = \"jq\"\n", "Target.Output"},
 		{"empty flag mapping", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.all = []\n", "all"},
 		{"target name with uppercase", "version = 1\n[target.Ls]\nargv = [\"ls\"]\n", "Ls"},
 		{"target name starting with a digit", "version = 1\n[target.1ls]\nargv = [\"ls\"]\n", "1ls"},
+		{"target name starting with a dash", "version = 1\n[target.\"-ls\"]\nargv = [\"ls\"]\n", "-ls"},
+		{"empty target name", "version = 1\n[target.\"\"]\nargv = [\"ls\"]\n", "target name"},
 		{"flag name with underscore", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.show_all = [\"-a\"]\n", "show_all"},
+		{"flag name with non-ASCII character", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.\"caf\u00e9\" = [\"-a\"]\n", "caf\u00e9"},
 		{"reserved flag name help", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.help = [\"-h\"]\n", ": target ls may not map a flag named help"},
+		{"duplicate version", "version = 1\nversion = 1\n", "duplicate"},
+		{"duplicate table", "version = 1\n[target.ls]\nargv = [\"ls\"]\n[target.ls]\nargv = [\"ls\"]\n", "duplicate"},
+		{"duplicate flag", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.a = [\"-a\"]\nflags.a = [\"-b\"]\n", "duplicate"},
+		{"array of tables", "version = 1\n[[target.ls]]\nargv = [\"ls\"]\n", "via.toml"},
+		{"non-string array element", "version = 1\n[target.ls]\nargv = [1]\n", "Target.Argv"},
+		{"invalid escape sequence", "version = 1\n[target.ls]\nargv = [\"\\z\"]\n", "escape"},
+		{"unterminated string", "version = 1\n[target.ls]\nargv = [\"ls]\n", "via.toml"},
+		{"trailing garbage", "version = 1 extra\n", "via.toml"},
 	}
 	for _, refusal := range refusals {
 		t.Run("refuses "+refusal.name, func(t *testing.T) {
@@ -168,8 +216,8 @@ output = ["jq", "-r", "-f", "fetch.jq"]
 
 			_, err := Load(path)
 
-			if err == nil || !strings.Contains(err.Error(), refusal.want) {
-				t.Fatalf("Load error = %v; want one naming %q", err, refusal.want)
+			if err == nil || strings.Contains(err.Error(), "\n") || !strings.Contains(err.Error(), refusal.want) {
+				t.Fatalf("Load error = %v; want one line naming %q", err, refusal.want)
 			}
 		})
 	}

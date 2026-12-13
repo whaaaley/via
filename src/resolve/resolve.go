@@ -37,7 +37,8 @@ func IsValue(mapping []string) bool {
 }
 
 func Argv(target config.Target, name string, args []string) ([]string, error) {
-	argv := append([]string{}, target.Argv...)
+	argv := make([]string, len(target.Argv), len(target.Argv)+len(args))
+	copy(argv, target.Argv)
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		if arg == "--" {

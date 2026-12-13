@@ -294,7 +294,7 @@ Via writes every refusal to stderr as one reason line, either the usage line or 
 The files a reader or contributor needs, from the program outward:
 
 - `main.go`: sets garbage collection and processor limits, reads the working directory, and passes arguments and streams to `src/cli`.
-- `src/config/`: locates `via.toml`, decodes `via.toml` strictly with `github.com/BurntSushi/toml`, and validates every target and flag rule.
+- `src/config/`: locates `via.toml`, decodes `via.toml` strictly with `github.com/pelletier/go-toml/v2`, and validates every target and flag rule.
 - `src/resolve/`: turns a target, shared flags, and passthrough arguments into the final `argv` without I/O.
 - `src/run/`: resolves executables, runs a target directly, and wires an OS pipe when a target configures `output`.
 - `src/cli/`: parses via's own options, prints the usage page, `<name> --help`, `--dry-run`, and exit-2 refusals.
@@ -321,7 +321,7 @@ Run each check from the repository's root:
 
 ## Code style
 
-Via is written in Go with one dependency, `github.com/BurntSushi/toml`, which decodes `via.toml`.
+Via is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which decodes `via.toml`.
 The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check lint` runs.
 
 ## Common issues
