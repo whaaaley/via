@@ -2,7 +2,7 @@ version = 1
 
 [comparison.canon]
 reference = "../canon"
-swaps = [{ from = "decide", to = "via" }]
+swaps = [{ from = "canon", to = "via" }]
 include = [".github/**", "scripts/**", "LICENSE", ".gitignore", "AGENTS.md", "CLAUDE.md"]
 exclude = ["parity.toml", "go.sum", "scripts/review", "scripts/issues", "scripts/build", "scripts/bench", "scripts/agent-hooks/**"]
 secrets = [".env", ".env.*", ".dev.vars", ".dev.vars.*", "!*.example"]
