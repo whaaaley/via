@@ -68,7 +68,11 @@ func Argv(target config.Target, name string, args []string) ([]string, error) {
 			value = args[i]
 		}
 		for _, element := range mapping {
-			argv = append(argv, strings.ReplaceAll(element, "{}", value))
+			if element == "{}" {
+				argv = append(argv, value)
+			} else {
+				argv = append(argv, strings.ReplaceAll(element, "{}", value))
+			}
 		}
 	}
 	return argv, nil
