@@ -319,6 +319,14 @@ Run each check from the repository's root:
   Every test builds its fixtures inside a temporary directory and runs without external binaries.
 - `scripts/check decisions` runs `decide check` on `decisions.toml`.
 
+### Benchmarks
+
+```sh
+go test ./src/cli -run '^$' -bench '^BenchmarkRun$' -benchmem -count=10
+```
+
+The benchmarks exercise config discovery and decoding, flag resolution, dry-run output, and target help with one or fifty configured targets. The runner uses a stub for target execution. Measure a built `via` binary separately when comparing startup or child-process costs.
+
 ## Code style
 
 Via is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which decodes `via.toml`.
