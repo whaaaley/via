@@ -44,7 +44,7 @@ A shell reparses every argument, so a value holding spaces or metacharacters wou
 
 [[rule]]
 title = "A mapping holding {} is a value flag"
-paths = ["README.md"]
+paths = ["REFERENCE.md"]
 claims = [
   { op = "contains", value = "A mapping holding `{}` in any element is a value flag" },
   { op = "contains", value = "A mapping with no `{}` is a boolean flag." },
@@ -61,7 +61,7 @@ A type field repeats what the placeholder already says, and the two could disagr
 
 [[rule]]
 title = "via.toml is version 1 and strict"
-paths = ["README.md"]
+paths = ["REFERENCE.md"]
 claims = [
   { op = "contains", value = "`version` must be `1`." },
   { op = "contains", value = "Any other key, or a value of the wrong type, is a refusal." },
@@ -72,7 +72,7 @@ via refuses an unknown key instead of ignoring it, so a misspelled flag table fa
 
 [[rule]]
 title = "Refusals go to stderr with exit 2"
-paths = ["README.md"]
+paths = ["README.md", "REFERENCE.md"]
 claims = [
   { op = "contains", value = "Via writes every refusal to stderr" },
   { op = "contains", value = "2     via refused to run, printing why on stderr." },
@@ -89,7 +89,7 @@ canon and parity own their stdout, where via passes the target's stdout through 
 
 [[rule]]
 title = "The target's exit status is via's exit status"
-paths = ["README.md"]
+paths = ["REFERENCE.md"]
 claims = [{ op = "contains", value = "exits with the target's exit status" }]
 why = """
 via is transparent to callers that branch on exit status, and a signal exit maps to 128 plus the signal number as a shell reports it.
@@ -98,7 +98,7 @@ When a target sets an output filter, a failing filter's exit status is returned 
 
 [[rule]]
 title = "Config lives in the current folder or the XDG config folder"
-paths = ["README.md"]
+paths = ["REFERENCE.md"]
 claims = [
   { op = "contains", value = "./via.toml" },
   { op = "contains", value = "$XDG_CONFIG_HOME/via/via.toml" },
@@ -151,7 +151,7 @@ config, resolve and run return errors, and src/cli alone turns them into a reaso
 
 [[rule]]
 title = "Target help prints a quoted, sorted mapping and reserves help"
-paths = ["README.md"]
+paths = ["REFERENCE.md"]
 claims = [
   { op = "contains", value = "No target may map a flag named `help`, which `<name> --help` reserves." },
   { op = "contains", value = "with `--help` as the only argument after the name, prints the target's mapping to standard output (`stdout`) and exits 0 without running the target." },
@@ -193,7 +193,7 @@ src/config refuses any target mapping a flag named help at load time so <name> -
 
 [[rule]]
 title = "Output filter pipes target stdout without a shell and prioritizes target exit status"
-paths = ["README.md"]
+paths = ["REFERENCE.md"]
 claims = [
   { op = "contains", value = "When a target sets `output`, via runs both the target and the filter directly with no shell" },
   { op = "contains", value = "The filter runs with its working directory set to the folder holding `via.toml`" },
