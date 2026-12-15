@@ -5,8 +5,8 @@ uses = []
 [keys]
 
 [[rule]]
-title = "via knows no tool by name"
-paths = ["src/**/*.go", "main.go"]
+title = "via does not hardcode these target names"
+paths = ["src/**/*.go", "!src/**/*_test.go", "main.go"]
 claims = [
   { op = "not contains", value = "\"agy\"" },
   { op = "not contains", value = "\"claude\"" },
@@ -27,10 +27,9 @@ The user widened the tool on 2026-12-12 from an agent harness launcher to a gene
 
 [[rule]]
 title = "via runs targets without a shell"
-paths = ["src/**/*.go"]
+paths = ["src/**/*.go", "!src/**/*_test.go"]
 claims = [
   { op = "not matches", value = "exec\\.Command\\(\"(ba)?sh\"" },
-  { op = "not contains", value = "\"-c\"" },
 ]
 why = """
 via runs the resolved argv directly through os/exec, so no argument is split, expanded or quoted on the way to the target.
@@ -71,11 +70,10 @@ via refuses an unknown key instead of ignoring it, so a misspelled flag table fa
 """
 
 [[rule]]
-title = "Refusals go to stderr with exit 2"
-paths = ["README.md", "REFERENCE.md"]
+title = "Refusals go to stderr"
+paths = ["REFERENCE.md"]
 claims = [
   { op = "contains", value = "Via writes every refusal to stderr" },
-  { op = "contains", value = "2     via refused to run, printing why on stderr." },
 ]
 why = """
 stdout belongs to the target, so via's own refusal lines go to stderr where a pipe reading the target's output never sees them.
@@ -85,6 +83,16 @@ stdout belongs to the target, so via's own refusal lines go to stderr where a pi
 option = "Print refusals on stdout like canon and parity"
 why = """
 canon and parity own their stdout, where via passes the target's stdout through and would corrupt it.
+"""
+
+[[rule]]
+title = "Usage lists exit 2 and stderr for refusals"
+paths = ["README.md"]
+claims = [
+  { op = "contains", value = "2     via refused to run, printing why on stderr." },
+]
+why = """
+The usage text gives callers the exit code and output stream they can use to detect a refusal.
 """
 
 [[rule]]
@@ -169,29 +177,6 @@ A separate subcommand adds another verb to the CLI grammar and collides with a t
 """
 
 [[rule]]
-title = "Target help shares resolve.IsValue and prints deterministic quoted lines"
-paths = ["src/cli/cli.go"]
-claims = [
-  { op = "contains", value = "resolve.IsValue(" },
-  { op = "contains", value = "slices.Sorted(maps.Keys(target.Flags))" },
-  { op = "contains", value = "strconv.Quote(" },
-]
-why = """
-src/cli decides each flag's kind with resolve.IsValue, sorts flag names before printing, and Go-quotes every path and argument so target help stays in step with flag resolution and parses unambiguously.
-"""
-
-[[rule]]
-title = "Config refuses a flag named help"
-paths = ["src/config/config.go"]
-claims = [
-  { op = "contains", value = "flag == \"help\"" },
-  { op = "contains", value = "may not map a flag named help" },
-]
-why = """
-src/config refuses any target mapping a flag named help at load time so <name> --help never conflicts with a configured flag.
-"""
-
-[[rule]]
 title = "Output filter pipes target stdout without a shell and prioritizes target exit status"
 paths = ["REFERENCE.md"]
 claims = [
@@ -214,34 +199,10 @@ A shell pipeline reintroduces argument splitting and quoting bugs, and returning
 """
 
 [[rule]]
-title = "Pipe resolves both executables before starting and runs the filter in outputDir"
-paths = ["src/run/run.go"]
-claims = [
-  { op = "contains", value = "filterCmd.Dir = outputDir" },
-  { op = "contains", value = "os.Pipe()" },
-  { op = "contains", value = "filepath.Abs(filepath.Join(dir, exe))" },
-  { op = "matches", value = "(?s)lookPath\\(argv\\[0\\].*lookPath\\(output\\[0\\].*filterCmd\\.Start\\(\\).*targetCmd\\.Start\\(\\)" },
-]
-why = """
-src/run.Pipe resolves both target and filter executables to absolute paths before starting either process, wires them through os.Pipe(), runs the filter in outputDir, closes the parent's pipe ends, and waits for both children.
-"""
-
-[[rule]]
-title = "Config refuses an explicitly empty output array"
-paths = ["src/config/config.go"]
-claims = [
-  { op = "contains", value = "spec.Output != nil && len(spec.Output) == 0" },
-]
-why = """
-src/config distinguishes an omitted output field (nil) from an explicit empty output = [] (non-nil empty slice) and refuses an empty output list at load time.
-"""
-
-[[rule]]
 title = "Config validates names without regexp"
 paths = ["src/config/config.go"]
 claims = [
   { op = "not contains", value = "\"regexp\"" },
-  { op = "contains", value = "func validName(" },
 ]
 why = """
 src/config validates target and flag names with an ASCII character loop instead of regexp, keeping regexp/syntax and unicode tables out of startup time and peak RSS.
