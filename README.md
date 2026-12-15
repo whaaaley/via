@@ -1,8 +1,10 @@
-# via
+<h1 align="center">via</h1>
 
-[![Release](https://github.com/whaaaley/via/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/via/actions/workflows/release.yaml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/via.svg)](https://pkg.go.dev/github.com/whaaaley/via)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+<p align="center">
+  <a href="https://github.com/whaaaley/via/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/via/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
+  <a href="https://pkg.go.dev/github.com/whaaaley/via"><img src="https://pkg.go.dev/badge/github.com/whaaaley/via.svg" alt="Go Reference"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+</p>
 
 Via is a command-line tool that translates flags from a shared flag interface into each configured command's own flags, then runs the command directly without a shell.
 
