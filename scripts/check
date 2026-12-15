@@ -15,7 +15,7 @@ case "${1:-}" in
     go test ./...
     ;;
   decisions)
-    decide check
+    canon check
     ;;
   *)
     echo "usage: scripts/check lint|test|decisions" >&2

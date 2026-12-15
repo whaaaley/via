@@ -5,7 +5,6 @@ uses = []
 [keys]
 
 [[rule]]
-id = "D-0001"
 title = "via knows no tool by name"
 paths = ["src/**/*.go", "main.go"]
 claims = [
@@ -15,7 +14,7 @@ claims = [
   { op = "not contains", value = "\"curl\"" },
   { op = "not contains", value = "\"wget\"" },
 ]
-body = """
+why = """
 Every target, flag and argument comes from via.toml, so the code names no command it might run.
 via stays a general-purpose flag map rather than a wrapper for particular tools.
 """
@@ -27,14 +26,13 @@ The user widened the tool on 2026-12-12 from an agent harness launcher to a gene
 """
 
 [[rule]]
-id = "D-0002"
 title = "via runs targets without a shell"
 paths = ["src/**/*.go"]
 claims = [
   { op = "not matches", value = "exec\\.Command\\(\"(ba)?sh\"" },
   { op = "not contains", value = "\"-c\"" },
 ]
-body = """
+why = """
 via runs the resolved argv directly through os/exec, so no argument is split, expanded or quoted on the way to the target.
 """
 
@@ -45,14 +43,13 @@ A shell reparses every argument, so a value holding spaces or metacharacters wou
 """
 
 [[rule]]
-id = "D-0003"
 title = "A mapping holding {} is a value flag"
 paths = ["README.md"]
 claims = [
   { op = "contains", value = "A mapping holding `{}` in any element is a value flag" },
   { op = "contains", value = "A mapping with no `{}` is a boolean flag." },
 ]
-body = """
+why = """
 via decides a flag's kind from its mapping alone, so via.toml has no separate type field to keep in step with the mapping.
 """
 
@@ -63,63 +60,58 @@ A type field repeats what the placeholder already says, and the two could disagr
 """
 
 [[rule]]
-id = "D-0004"
 title = "via.toml is version 1 and strict"
 paths = ["README.md"]
 claims = [
   { op = "contains", value = "`version` must be `1`." },
   { op = "contains", value = "Any other key, or a value of the wrong type, is a refusal." },
 ]
-body = """
+why = """
 via refuses an unknown key instead of ignoring it, so a misspelled flag table fails loudly rather than mapping nothing.
 """
 
 [[rule]]
-id = "D-0005"
 title = "Refusals go to stderr with exit 2"
 paths = ["README.md"]
 claims = [
   { op = "contains", value = "Via writes every refusal to stderr" },
   { op = "contains", value = "2     via refused to run, printing why on stderr." },
 ]
-body = """
+why = """
 stdout belongs to the target, so via's own refusal lines go to stderr where a pipe reading the target's output never sees them.
 """
 
 [[rule.rejected]]
-option = "Print refusals on stdout like decide and parity"
+option = "Print refusals on stdout like canon and parity"
 why = """
-decide and parity own their stdout, where via passes the target's stdout through and would corrupt it.
+canon and parity own their stdout, where via passes the target's stdout through and would corrupt it.
 """
 
 [[rule]]
-id = "D-0006"
 title = "The target's exit status is via's exit status"
 paths = ["README.md"]
 claims = [{ op = "contains", value = "exits with the target's exit status" }]
-body = """
+why = """
 via is transparent to callers that branch on exit status, and a signal exit maps to 128 plus the signal number as a shell reports it.
-When a target sets an output filter, a failing filter's exit status is returned only when the target exited 0, as D-0014 states.
+When a target sets an output filter, a failing filter's exit status is returned only when the target exited 0.
 """
 
 [[rule]]
-id = "D-0007"
 title = "Config lives in the current folder or the XDG config folder"
 paths = ["README.md"]
 claims = [
   { op = "contains", value = "./via.toml" },
   { op = "contains", value = "$XDG_CONFIG_HOME/via/via.toml" },
 ]
-body = """
+why = """
 A project's via.toml overrides the user's global one, and --config overrides both.
 """
 
 [[rule]]
-id = "D-0008"
 title = "Config refuses unknown keys with pelletier/go-toml/v2"
 paths = ["src/config/config.go"]
 claims = [{ op = "contains", value = "DisallowUnknownFields()" }]
-body = """
+why = """
 src/config decodes via.toml with github.com/pelletier/go-toml/v2 in strict mode (DisallowUnknownFields) so a misspelled key fails instead of being ignored.
 """
 
@@ -129,32 +121,35 @@ why = """
 Benchmarking on the 120-target fixture showed BurntSushi/toml took 5.34 ms and 3.11 MB (47,538 allocs) per decode, versus 1.16 ms and 446 KB (7,683 allocs) for pelletier/go-toml/v2 (4.6x faster and 7x less heap).
 """
 
+[[rule.rejected]]
+option = "Use github.com/pelletier/go-toml/v2/unstable or a custom TOML parser"
+why = """
+The stable pelletier/go-toml/v2 API already beat every 100% speed and memory target while staying on a stable, spec-complete TOML v1.0.0 decoder with no custom parser or unstable API surface to maintain.
+"""
+
 [[rule]]
-id = "D-0009"
 title = "Resolve is a pure transformation"
 paths = ["src/resolve/resolve.go"]
 claims = [
   { op = "not contains", value = "\"os\"" },
   { op = "not contains", value = "\"os/exec\"" },
 ]
-body = """
+why = """
 src/resolve turns a target and its arguments into an argv with no I/O, so every flag rule is tested as input and output alone.
 """
 
 [[rule]]
-id = "D-0010"
 title = "Only src/cli prints refusals"
 paths = ["src/config/config.go", "src/resolve/resolve.go", "src/run/run.go"]
 claims = [
   { op = "not contains", value = "os.Stderr" },
   { op = "not contains", value = "os.Exit" },
 ]
-body = """
+why = """
 config, resolve and run return errors, and src/cli alone turns them into a reason line, a next: line and exit 2, so every refusal reads the same.
 """
 
 [[rule]]
-id = "D-0011"
 title = "Target help prints a quoted, sorted mapping and reserves help"
 paths = ["README.md"]
 claims = [
@@ -162,7 +157,7 @@ claims = [
   { op = "contains", value = "with `--help` as the only argument after the name, prints the target's mapping to standard output (`stdout`) and exits 0 without running the target." },
   { op = "contains", value = "one line per flag, sorted by name." },
 ]
-body = """
+why = """
 via <name> --help prints the target name, config path, base argv and sorted flag mappings with Go-quoted paths and arguments so agents and users can inspect a target without running it.
 Reserving the flag name help keeps <name> --help unambiguous while --help after -- stays a passthrough argument.
 """
@@ -174,7 +169,6 @@ A separate subcommand adds another verb to the CLI grammar and collides with a t
 """
 
 [[rule]]
-id = "D-0012"
 title = "Target help shares resolve.IsValue and prints deterministic quoted lines"
 paths = ["src/cli/cli.go"]
 claims = [
@@ -182,24 +176,22 @@ claims = [
   { op = "contains", value = "slices.Sorted(maps.Keys(target.Flags))" },
   { op = "contains", value = "strconv.Quote(" },
 ]
-body = """
+why = """
 src/cli decides each flag's kind with resolve.IsValue, sorts flag names before printing, and Go-quotes every path and argument so target help stays in step with flag resolution and parses unambiguously.
 """
 
 [[rule]]
-id = "D-0013"
 title = "Config refuses a flag named help"
 paths = ["src/config/config.go"]
 claims = [
   { op = "contains", value = "flag == \"help\"" },
   { op = "contains", value = "may not map a flag named help" },
 ]
-body = """
+why = """
 src/config refuses any target mapping a flag named help at load time so <name> --help never conflicts with a configured flag.
 """
 
 [[rule]]
-id = "D-0014"
 title = "Output filter pipes target stdout without a shell and prioritizes target exit status"
 paths = ["README.md"]
 claims = [
@@ -209,7 +201,7 @@ claims = [
   { op = "contains", value = "If the target exits non-zero or is ended by a signal, via exits with the target's status" },
   { op = "contains", value = "If the target exits 0 and the filter exits non-zero or is ended by a signal, via exits with the filter's status" },
 ]
-body = """
+why = """
 An optional per-target output argv pipes target stdout directly to filter stdin with no shell while passing stdin and both stderrs through unfiltered.
 Running the filter in the config folder lets relative filter scripts sit beside via.toml, and resolving both executables before starting prevents running a target whose filter is missing.
 via exits with the target's status whenever the target fails or is signaled, and returns the filter's non-zero or signal exit status only when the target exits 0.
@@ -222,7 +214,6 @@ A shell pipeline reintroduces argument splitting and quoting bugs, and returning
 """
 
 [[rule]]
-id = "D-0015"
 title = "Pipe resolves both executables before starting and runs the filter in outputDir"
 paths = ["src/run/run.go"]
 claims = [
@@ -231,17 +222,33 @@ claims = [
   { op = "contains", value = "filepath.Abs(filepath.Join(dir, exe))" },
   { op = "matches", value = "(?s)lookPath\\(argv\\[0\\].*lookPath\\(output\\[0\\].*filterCmd\\.Start\\(\\).*targetCmd\\.Start\\(\\)" },
 ]
-body = """
+why = """
 src/run.Pipe resolves both target and filter executables to absolute paths before starting either process, wires them through os.Pipe(), runs the filter in outputDir, closes the parent's pipe ends, and waits for both children.
 """
 
 [[rule]]
-id = "D-0016"
 title = "Config refuses an explicitly empty output array"
 paths = ["src/config/config.go"]
 claims = [
   { op = "contains", value = "spec.Output != nil && len(spec.Output) == 0" },
 ]
-body = """
+why = """
 src/config distinguishes an omitted output field (nil) from an explicit empty output = [] (non-nil empty slice) and refuses an empty output list at load time.
+"""
+
+[[rule]]
+title = "Config validates names without regexp"
+paths = ["src/config/config.go"]
+claims = [
+  { op = "not contains", value = "\"regexp\"" },
+  { op = "contains", value = "func validName(" },
+]
+why = """
+src/config validates target and flag names with an ASCII character loop instead of regexp, keeping regexp/syntax and unicode tables out of startup time and peak RSS.
+"""
+
+[[rule.rejected]]
+option = "Match names with regexp.MustCompile"
+why = """
+Importing regexp pulls regexp/syntax and unicode tables into the binary and startup heap for an ASCII [a-z][a-z0-9-]* check a ten-line loop handles directly.
 """

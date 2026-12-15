@@ -299,11 +299,11 @@ The files a reader or contributor needs, from the program outward:
 - `src/run/`: resolves executables, runs a target directly, and wires an OS pipe when a target configures `output`.
 - `src/cli/`: parses via's own options, prints the usage page, `<name> --help`, `--dry-run`, and exit-2 refusals.
 - `scripts/check`: runs the lint, test, and decision checks.
-- `parity.toml`: configures [parity](https://github.com/whaaaley/parity), a tool that compares shared repository files against a template repository (a local checkout of [decide](https://github.com/whaaaley/decide) at `../canon`).
+- `parity.toml`: configures [parity](https://github.com/whaaaley/parity), a tool that compares shared repository files against a template repository (a local checkout of [canon](https://github.com/whaaaley/canon) at `../canon`).
 - `parity.answers.toml`: records the explanations for each difference `parity check` finds between via and its template.
 - `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at the folder.
 - `chapters/` and `sagas/`: via is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review; `chapters/` and `sagas/` hold the steps that build via.
-- `decisions.toml`: via's own architectural rules, checked by [decide](https://github.com/whaaaley/decide), a command-line tool that tests rules in `decisions.toml` against the repository's files.
+- `canon.toml`: via's own architectural rules, checked by [canon](https://github.com/whaaaley/canon), a command-line tool that tests rules in `canon.toml` against the repository's files.
 - `SKILL.md`: the rules an agent follows when calling via or editing `via.toml`.
 - `AGENTS.md` and `CLAUDE.md`: symlinks to this README, for coding agents that look for those filenames.
 - `tools.config.json`, `scripts/review`, and `scripts/issues`: saga's project settings and helper scripts.
@@ -317,7 +317,7 @@ Run each check from the repository's root:
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet ./...`.
 - `scripts/check test` runs `go test ./...`.
   Every test builds its fixtures inside a temporary directory and runs without external binaries.
-- `scripts/check decisions` runs `decide check` on `decisions.toml`.
+- `scripts/check decisions` runs `canon check` on `canon.toml`.
 
 ### Benchmarks
 
