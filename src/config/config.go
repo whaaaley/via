@@ -58,7 +58,7 @@ func under(base, rest string) string {
 }
 
 func Find(dir string, getenv func(string) string) (string, error) {
-	local := filepath.Join(dir, "via.toml")
+	local := under(dir, "via.toml")
 	if exists(local) {
 		return local, nil
 	}

@@ -58,6 +58,13 @@ func TestFind(t *testing.T) {
 				t.Errorf("%s: Find = %q, %v; want %q", name, got, err, want)
 			}
 		}
+
+		// PWD may name the current folder this way, and os.Getwd returns it as it is.
+		want := write(t, root, "real/via.toml", "version = 1\n")
+		got, err := Find(root+"/link/..", env(nil))
+		if err != nil || got != root+"/link/../via.toml" {
+			t.Errorf("Find = %q, %v; want %s by way of the link", got, err, want)
+		}
 	})
 
 	t.Run("XDG_CONFIG_HOME is read when the current folder has none", func(t *testing.T) {

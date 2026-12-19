@@ -338,6 +338,29 @@ func TestPipe(t *testing.T) {
 		}
 	})
 
+	t.Run("finds a filter in a relative PATH folder from via's own folder", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		t.Chdir(t.TempDir())
+		for _, dir := range []string{"bin", "conf"} {
+			if err := os.Mkdir(dir, 0o755); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.Symlink(exe, filepath.Join("bin", "via-test-filter")); err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("PATH", "bin")
+		// Go refuses a relative PATH folder unless this setting allows it.
+		t.Setenv("GODEBUG", "execerrdot=0")
+		var stdout bytes.Buffer
+
+		code, err := Pipe([]string{exe, "target", "0", "", "x"}, []string{"via-test-filter", "filter", "0", ""}, "conf", strings.NewReader("in"), &stdout, io.Discard)
+
+		if err != nil || code != 0 || stdout.Len() == 0 {
+			t.Fatalf("Pipe = %d, %v, stdout %q; want the filter in bin to run", code, err, stdout.String())
+		}
+	})
+
 	t.Run("follows a symlink before the .. after it", func(t *testing.T) {
 		if runtime.GOOS == "windows" {
 			t.Skip("Windows itself drops a folder along with the .. after it")
