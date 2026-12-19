@@ -7,7 +7,8 @@ lint() {
   # An assignment keeps gofmt's exit status, so a formatter error stops the script here.
   unformatted=$(gofmt -l .)
   [ -z "$unformatted" ] || { echo "$unformatted"; exit 1; }
-  go vet ./...
+  # Vet type-checks each system's files and tests, so a fault on one system fails lint on any machine.
+  for os in linux darwin windows; do GOOS=$os go vet ./...; done
 }
 
 test() {
