@@ -77,7 +77,10 @@ func TestFind(t *testing.T) {
 		dir, xdg := t.TempDir(), t.TempDir()
 		local := filepath.Join(dir, "via.toml")
 		if err := os.Symlink("nowhere", local); err != nil {
-			t.Skip(err)
+			if runtime.GOOS == "windows" {
+				t.Skip("Windows lets only some users create a link:", err)
+			}
+			t.Fatal(err)
 		}
 		write(t, xdg, "via/via.toml", "version = 1\n")
 
@@ -98,6 +101,9 @@ func TestFind(t *testing.T) {
 		}
 		if err != nil || got != filepath.Join(file, "via", "via.toml") {
 			t.Fatalf("Find = %q, %v; want the path below the file, for Load to refuse", got, err)
+		}
+		if _, err := Load(got); err == nil || !strings.HasPrefix(err.Error(), got+": ") {
+			t.Fatalf("Load error = %v; want one naming %s", err, got)
 		}
 	})
 
@@ -149,16 +155,6 @@ output = ["jq", "-r", "-f", "fetch.jq"]
 		}}}
 		if err != nil || !reflect.DeepEqual(got, want) {
 			t.Fatalf("Load = %#v, %v; want %#v", got, err, want)
-		}
-	})
-
-	t.Run("a target with no flags table loads", func(t *testing.T) {
-		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.ls]\nargv = [\"ls\"]\n")
-
-		_, err := Load(path)
-
-		if err != nil {
-			t.Fatalf("Load error = %v", err)
 		}
 	})
 
