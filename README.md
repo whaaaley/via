@@ -181,7 +181,7 @@ The files a reader or contributor needs, from the program outward:
 - `src/resolve/`: turns a target, shared flags, and passthrough arguments into the final `argv` without I/O.
 - `src/run/`: resolves executables, runs a target directly, and wires an OS pipe when a target configures `output`.
 - `src/cli/`: parses via's own options, prints the usage page, `<name> --help`, `--dry-run`, and exit-2 refusals.
-- `scripts/check`: runs the lint, test, and decision checks.
+- `scripts/check`: runs the lint and test checks, and the `canon.toml` rule checks.
 - `parity.toml`: configures [parity](https://github.com/whaaaley/parity), a tool that compares shared repository files against a template repository (a local checkout of [canon](https://github.com/whaaaley/canon) at `../canon`).
 - `parity.answers.toml`: records the explanations for each difference `parity check` finds between via and its template.
 - `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at the folder.
@@ -222,7 +222,7 @@ Place positional arguments after `--`, such as `via curl --quiet -- https://exam
 Set `version = 1` at the top of `via.toml`.
 
 **`go install github.com/whaaaley/via@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release.
-Install the version by name, such as `go install github.com/whaaaley/via@v0.1.0`, or try again later.
+Install the version by name, such as `go install github.com/whaaaley/via@v0.1.2`, or try again later.
 
 ## License
 

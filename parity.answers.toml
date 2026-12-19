@@ -2,16 +2,3 @@ version = 1
 
 [comparison]
 [comparison.canon]
-[comparison.canon.files]
-[comparison.canon.files.".gitignore"]
-
-[[comparison.canon.files.".gitignore".9875de5307b8]]
-why = "canon ignores its /poc/ exploration folder; via has no proof-of-concept directory"
-verdict = "project"
-behavior = "via keeps its .gitignore scoped to via's own generated files without canon's /poc/ folder"
-[comparison.canon.files."scripts/check"]
-
-[[comparison.canon.files."scripts/check".f89aa84a22d9]]
-why = "canon is the decide repository itself so it runs go run . check; via is a consumer of decide"
-verdict = "project"
-behavior = "scripts/check decisions checks via's decisions.toml with the installed decide binary instead of invoking via"
