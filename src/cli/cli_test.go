@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/whaaaley/via/src/run"
 )
@@ -97,9 +99,13 @@ func TestHelp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, usage, _ := strings.Cut(string(readme), "\n## Usage\n")
-	_, block, _ := strings.Cut(usage, "```\n")
-	block, _, _ = strings.Cut(block, "```\n")
+	_, usage, heading := strings.Cut(strings.ReplaceAll(string(readme), "\r\n", "\n"), "\n## Usage\n")
+	_, block, opened := strings.Cut(usage, "\n```\n")
+	block, _, closed := strings.Cut(block, "\n```\n")
+	if !heading || !opened || !closed {
+		t.Fatal("README.md has no Usage section holding a fenced block")
+	}
+	block += "\n"
 	for _, arg := range []string{"help", "--help"} {
 		t.Run("prints the README's Usage page for "+arg, func(t *testing.T) {
 			got := invoke(t, t.TempDir(), nil, nil, arg)
@@ -182,14 +188,14 @@ func TestRunsTheTarget(t *testing.T) {
 
 	t.Run("--dry-run on a target with output prints | and the filter argv", func(t *testing.T) {
 		dir := t.TempDir()
-		body := "version = 1\n[target.tool]\nargv = [\"tool\", \"--json\"]\noutput = [\"jq\", \"-r\", \"-f\", \"tool.jq\"]\n"
+		body := "version = 1\n[target.tool]\nargv = [\"tool\", \"--json\"]\noutput = [\"jq\", \"-r\", \"a\\nb\", \"|\"]\n"
 		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(body), 0o644); err != nil {
 			t.Fatal(err)
 		}
 
 		got := invoke(t, dir, nil, nil, "--dry-run", "tool")
 
-		want := "tool\n--json\n|\njq\n-r\n-f\ntool.jq\n"
+		want := "tool\n--json\n|\njq\n-r\n\"a\\nb\"\n\"|\"\n"
 		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
 			t.Fatalf("got %#v; want stdout %q", got, want)
 		}
@@ -350,7 +356,8 @@ func TestFailedWrites(t *testing.T) {
 
 // A process rather than a writer, since the Go runtime dies of SIGPIPE only for a write to the real stdout.
 func TestClosedPipe(t *testing.T) {
-	if os.Getenv("VIA_CLOSED_PIPE") != "" {
+	// The parent's process id marks the child, so a marker left in the environment cannot end the test run itself.
+	if os.Getenv("VIA_CLOSED_PIPE") == strconv.Itoa(os.Getppid()) {
 		os.Exit(Run([]string{"help"}, Env{Stdout: os.Stdout, Stderr: os.Stderr}))
 	}
 	read, write, err := os.Pipe()
@@ -360,11 +367,16 @@ func TestClosedPipe(t *testing.T) {
 	read.Close()
 	defer write.Close()
 	var stderr bytes.Buffer
-	cmd := exec.Command(os.Args[0], "-test.run=^TestClosedPipe$")
-	cmd.Env = append(os.Environ(), "VIA_CLOSED_PIPE=1")
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestClosedPipe$")
+	cmd.Env = append(os.Environ(), "VIA_CLOSED_PIPE="+strconv.Itoa(os.Getpid()))
 	cmd.Stdout, cmd.Stderr = write, &stderr
 
-	cmd.Run()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	_ = cmd.Wait()
 
 	if code := cmd.ProcessState.ExitCode(); code != 2 || !strings.HasPrefix(stderr.String(), "via: cannot write output: ") {
 		t.Fatalf("got %v, stderr %q; want exit 2 naming the failed write", cmd.ProcessState, stderr.String())
