@@ -51,7 +51,7 @@ func (s *syncWriter) Write(p []byte) (int, error) {
 func lookPath(exe, dir string) (string, error) {
 	search := exe
 	var err error
-	if dir != "" && strings.Contains(exe, "/") && !filepath.IsAbs(exe) {
+	if dir != "" && strings.ContainsAny(exe, "/"+string(filepath.Separator)) && !filepath.IsAbs(exe) {
 		if search, err = paths.Abs(paths.Join(dir, exe)); err != nil {
 			return "", &StartError{Executable: exe, Err: err}
 		}
