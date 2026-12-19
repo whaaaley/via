@@ -273,7 +273,7 @@ Place any other argument after it, such as `via curl --quiet -- https://example.
 Set `version = 1` at the top of `via.toml`.
 
 **`go install github.com/whaaaley/via@latest` installs a version behind the latest.** By default, `go install` asks Go's module proxy, a server that keeps copies of published versions, which can take a while to learn about a new release.
-Install the version by name, such as `go install github.com/whaaaley/via@v0.1.2`, or try again later.
+Install the version by name, such as `go install github.com/whaaaley/via@v0.2.0`, or try again later.
 
 ## License
 

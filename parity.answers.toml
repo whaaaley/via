@@ -33,10 +33,10 @@ verdict = "project"
 behavior = "via compares with canon, parity and saga"
 [comparison.canon.files."scripts/ci/create-release.sh"]
 
-[[comparison.canon.files."scripts/ci/create-release.sh".017c049bbad9]]
+[[comparison.canon.files."scripts/ci/create-release.sh".160523f7f41d]]
 why = "Each repo counts its releases in its own series."
 verdict = "project"
-behavior = "via releases in the v0.1 series"
+behavior = "via releases in the v0.2 series"
 
 [[comparison.canon.files."scripts/ci/create-release.sh".4cfeead27f90]]
 why = "via publishes no benchmark chart to check."
@@ -78,12 +78,6 @@ behavior = "via compares with canon, parity and saga"
 why = "Each repo's parity.toml names its three siblings."
 verdict = "project"
 behavior = "via compares with canon, parity and saga"
-[comparison.parity.files."scripts/ci/create-release.sh"]
-
-[[comparison.parity.files."scripts/ci/create-release.sh".a73cff25ef52]]
-why = "Each repo counts its releases in its own series."
-verdict = "project"
-behavior = "via releases in the v0.1 series"
 [comparison.saga]
 [comparison.saga.files]
 [comparison.saga.files.".github/workflows/check.yaml"]
@@ -110,12 +104,6 @@ behavior = "via compares with canon, parity and saga"
 why = "via installs with go install, so no archive is built."
 verdict = "project"
 behavior = "via's releases carry no binaries"
-[comparison.saga.files."scripts/ci/create-release.sh"]
-
-[[comparison.saga.files."scripts/ci/create-release.sh".a73cff25ef52]]
-why = "Each repo counts its releases in its own series."
-verdict = "project"
-behavior = "via releases in the v0.1 series"
 [comparison.saga.files."scripts/loc.sh"]
 
 [[comparison.saga.files."scripts/loc.sh".c10ed27fb5f7]]
