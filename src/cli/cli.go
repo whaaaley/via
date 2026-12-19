@@ -92,7 +92,7 @@ func Run(args []string, env Env) int {
 	}
 	var code int
 	if len(target.Output) > 0 {
-		code, err = env.Pipe(argv, target.Output, filepath.Dir(path), env.Stdin, env.Stdout, env.Stderr)
+		code, err = env.Pipe(argv, target.Output, folder(path), env.Stdin, env.Stdout, env.Stderr)
 	} else {
 		code, err = env.Run(argv, env.Stdin, env.Stdout, env.Stderr)
 	}
@@ -106,6 +106,15 @@ func Run(args []string, env Env) int {
 		return refuse(env, "via: "+startErr.Error(), next)
 	}
 	return code
+}
+
+// folder returns the folder holding path without cleaning it, since filepath.Dir drops a symlink along with the .. after it.
+func folder(path string) string {
+	dir, _ := filepath.Split(path)
+	if dir == "" {
+		return "."
+	}
+	return dir
 }
 
 // appendLines quotes an argument that would not read back from its line as itself: one holding a line break, opening with a quote, or the | before a filter.

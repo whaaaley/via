@@ -49,6 +49,14 @@ func exists(path string) bool {
 	return err == nil || !errors.Is(err, fs.ErrNotExist)
 }
 
+// under joins rest to base without cleaning base, since filepath.Join drops a symlink along with the .. after it.
+func under(base, rest string) string {
+	if os.IsPathSeparator(base[len(base)-1]) {
+		return base + rest
+	}
+	return base + string(filepath.Separator) + rest
+}
+
 func Find(dir string, getenv func(string) string) (string, error) {
 	local := filepath.Join(dir, "via.toml")
 	if exists(local) {
@@ -56,12 +64,12 @@ func Find(dir string, getenv func(string) string) (string, error) {
 	}
 	base := getenv("XDG_CONFIG_HOME")
 	if base == "" && getenv("HOME") != "" {
-		base = filepath.Join(getenv("HOME"), ".config")
+		base = under(getenv("HOME"), ".config")
 	}
 	if base == "" {
 		return "", ErrNotFound
 	}
-	global := filepath.Join(base, "via", "via.toml")
+	global := under(base, filepath.Join("via", "via.toml"))
 	if exists(global) {
 		return global, nil
 	}

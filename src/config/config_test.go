@@ -40,6 +40,26 @@ func TestFind(t *testing.T) {
 		}
 	})
 
+	t.Run("follows a symlink before the .. after it", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("Windows itself drops a folder along with the .. after it")
+		}
+		root := t.TempDir()
+		write(t, root, "real/via/via.toml", "version = 1\n")
+		write(t, root, "real/.config/via/via.toml", "version = 1\n")
+		write(t, root, "real/sub/file", "")
+		if err := os.Symlink("real/sub", filepath.Join(root, "link")); err != nil {
+			t.Fatal(err)
+		}
+
+		for name, want := range map[string]string{"XDG_CONFIG_HOME": root + "/link/../via/via.toml", "HOME": root + "/link/../.config/via/via.toml"} {
+			got, err := Find(t.TempDir(), env(map[string]string{name: root + "/link/.."}))
+			if err != nil || got != want {
+				t.Errorf("%s: Find = %q, %v; want %q", name, got, err, want)
+			}
+		}
+	})
+
 	t.Run("XDG_CONFIG_HOME is read when the current folder has none", func(t *testing.T) {
 		dir, xdg := t.TempDir(), t.TempDir()
 		global := write(t, xdg, "via/via.toml", "version = 1\n")

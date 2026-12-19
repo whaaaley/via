@@ -179,7 +179,7 @@ func TestRunsTheTarget(t *testing.T) {
 		want := []call{{
 			argv:      []string{"tool", "--json"},
 			output:    []string{"jq", "-r", "-f", "tool.jq"},
-			outputDir: dir,
+			outputDir: dir + string(filepath.Separator),
 			stdin:     "input",
 		}}
 		if got.code != 5 || got.stdout != "filtered out" || got.stderr != "target err" || !reflect.DeepEqual(got.calls, want) {

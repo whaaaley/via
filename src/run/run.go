@@ -45,25 +45,21 @@ func (s *syncWriter) Write(p []byte) (int, error) {
 	return s.w.Write(p)
 }
 
+// lookPath finds exe for a command that starts in dir, or in via's own folder when dir is empty.
+// It joins paths without cleaning them, since the system follows a symlink before a .. after it and filepath.Join drops both.
 func lookPath(exe, dir string) (string, error) {
-	target := exe
-	if dir != "" && strings.Contains(exe, "/") && !filepath.IsAbs(exe) {
-		abs, err := filepath.Abs(filepath.Join(dir, exe))
-		if err != nil {
-			return "", &StartError{Executable: exe, Err: err}
-		}
-		target = abs
+	inDir := dir != "" && strings.Contains(exe, "/") && !filepath.IsAbs(exe)
+	search := exe
+	if inDir {
+		search = strings.TrimSuffix(dir, "/") + "/" + strings.TrimPrefix(exe, "./")
 	}
-	path, err := exec.LookPath(target)
+	path, err := exec.LookPath(search)
 	if err != nil {
 		return "", &StartError{Executable: exe, Err: err}
 	}
-	if !filepath.IsAbs(path) {
-		abs, err := filepath.Abs(path)
-		if err != nil {
-			return "", &StartError{Executable: exe, Err: err}
-		}
-		path = abs
+	if inDir {
+		// The command starts in dir, so its own relative path is the one that reaches the file there.
+		return exe, nil
 	}
 	return path, nil
 }

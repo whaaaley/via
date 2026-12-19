@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -334,6 +335,42 @@ func TestPipe(t *testing.T) {
 					t.Fatalf("Pipe = %d, %v, stdout %q, stderr %q; want %q", code, err, stdout.String(), stderr.String(), tc.want)
 				}
 			})
+		}
+	})
+
+	t.Run("follows a symlink before the .. after it", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("Windows itself drops a folder along with the .. after it")
+		}
+		exe := helper(t, "pipe", "0")
+		root := t.TempDir()
+		t.Chdir(root)
+		if err := os.MkdirAll(filepath.Join(root, "real", "conf", "sub"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Join(root, "real", "other", "sub"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for link, to := range map[string]string{"real/conf/jump": "../other/sub", "real/other/jumped": exe, "conf": "real/conf", "deep": "real/conf/sub", "real/filter": exe, "real/conf/filter": exe} {
+			if err := os.Symlink(to, filepath.Join(root, link)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.WriteFile(filepath.Join(root, "real", "conf", "prog.txt"), []byte("real"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		for _, tc := range []struct{ target, outputDir, filter string }{
+			{exe, "conf", "../filter"},
+			{exe, "deep/..", "./filter"},
+			{exe, filepath.Join(root, "conf"), "./jump/../jumped"},
+			{"deep/../filter", "conf", "./filter"},
+		} {
+			var stdout, stderr bytes.Buffer
+			code, err := Pipe([]string{tc.target, "target", "0", "", "x"}, []string{tc.filter, "filter-file", "prog.txt"}, tc.outputDir, strings.NewReader("in"), &stdout, &stderr)
+			if err != nil || code != 0 || stdout.String() != "file:real:out:in:x" || stderr.String() != "" {
+				t.Errorf("%+v: Pipe = %d, %v, stdout %q, stderr %q; want the files under real", tc, code, err, stdout.String(), stderr.String())
+			}
 		}
 	})
 
