@@ -4,10 +4,13 @@ import (
 	"errors"
 	"io"
 	"maps"
+	"os"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/whaaaley/via/src/config"
 	"github.com/whaaaley/via/src/resolve"
@@ -17,7 +20,7 @@ import (
 const usage = "usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help"
 
 type Env struct {
-	Dir    string
+	Getwd  func() (string, error)
 	Getenv func(string) string
 	Stdin  io.Reader
 	Stdout io.Writer
@@ -28,14 +31,13 @@ type Env struct {
 
 func Run(args []string, env Env) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
-		io.WriteString(env.Stdout, page)
-		return 0
+		return print(env, page)
 	}
 	path, dryRun := "", false
 	for len(args) > 0 && strings.HasPrefix(args[0], "-") {
 		switch args[0] {
 		case "--config":
-			if len(args) == 1 {
+			if len(args) == 1 || args[1] == "" {
 				return refuse(env, "via: --config needs a path", "give --config the path of a via.toml")
 			}
 			path, args = args[1], args[2:]
@@ -49,7 +51,11 @@ func Run(args []string, env Env) int {
 		return refuse(env, usage, "run via help for the full usage")
 	}
 	if path == "" {
-		found, err := config.Find(env.Dir, env.Getenv)
+		dir, err := env.Getwd()
+		if err != nil {
+			return refuse(env, "via: cannot find the current folder: "+err.Error(), "change to a folder that exists or pass --config <path>")
+		}
+		found, err := config.Find(dir, env.Getenv)
 		if err != nil {
 			return refuse(env, "via: no via.toml in the current folder or the XDG config folder", "write a via.toml or pass --config <path>")
 		}
@@ -65,8 +71,7 @@ func Run(args []string, env Env) int {
 		return refuse(env, "via: no target "+name+" in "+path, "add [target."+name+"] to "+path+" or use another target")
 	}
 	if len(args) == 2 && args[1] == "--help" {
-		printTargetHelp(env.Stdout, name, path, target)
-		return 0
+		return print(env, targetHelp(name, path, target))
 	}
 	argv, err := resolve.Argv(target, name, args[1:])
 	if err != nil {
@@ -74,19 +79,12 @@ func Run(args []string, env Env) int {
 	}
 	if dryRun {
 		var b strings.Builder
-		for _, arg := range argv {
-			b.WriteString(arg)
-			b.WriteByte('\n')
-		}
+		appendLines(&b, argv)
 		if len(target.Output) > 0 {
 			b.WriteString("|\n")
-			for _, arg := range target.Output {
-				b.WriteString(arg)
-				b.WriteByte('\n')
-			}
+			appendLines(&b, target.Output)
 		}
-		io.WriteString(env.Stdout, b.String())
-		return 0
+		return print(env, b.String())
 	}
 	var code int
 	if len(target.Output) > 0 {
@@ -104,7 +102,18 @@ func Run(args []string, env Env) int {
 	return code
 }
 
-func printTargetHelp(w io.Writer, name, path string, target config.Target) {
+// appendLines quotes an argument that would not read back from its line as itself: one holding a line break, opening with a quote, or the | before a filter.
+func appendLines(b *strings.Builder, args []string) {
+	for _, arg := range args {
+		if arg == "|" || strings.HasPrefix(arg, `"`) || strings.ContainsAny(arg, "\r\n") {
+			arg = strconv.Quote(arg)
+		}
+		b.WriteString(arg)
+		b.WriteByte('\n')
+	}
+}
+
+func targetHelp(name, path string, target config.Target) string {
 	var b strings.Builder
 	appendQuoted := func(args []string) {
 		for _, arg := range args {
@@ -133,10 +142,24 @@ func printTargetHelp(w io.Writer, name, path string, target config.Target) {
 		}
 		appendQuoted(target.Flags[flag])
 	}
-	io.WriteString(w, b.String())
+	return b.String()
 }
 
+// print catches SIGPIPE while it writes, so a closed pipe fails the write and is refused rather than ending via.
+func print(env Env, text string) int {
+	closed := make(chan os.Signal, 1)
+	signal.Notify(closed, syscall.SIGPIPE)
+	defer signal.Stop(closed)
+	if _, err := io.WriteString(env.Stdout, text); err != nil {
+		return refuse(env, "via: cannot write output: "+err.Error(), "check where stdout goes, then run via again")
+	}
+	return 0
+}
+
+var oneLine = strings.NewReplacer("\n", `\n`, "\r", `\r`)
+
+// refuse keeps the reason and the next: line to one line each, whatever a name, path or argument in them holds.
 func refuse(env Env, reason, next string) int {
-	io.WriteString(env.Stderr, reason+"\nnext: "+next+"\n")
+	io.WriteString(env.Stderr, oneLine.Replace(reason)+"\nnext: "+oneLine.Replace(next)+"\n")
 	return 2
 }

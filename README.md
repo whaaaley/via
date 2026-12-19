@@ -112,7 +112,9 @@ OPTIONS
     --dry-run
         Print the argv via would run, one argument per line, instead
         of running it. When the target sets output, print | on its own
-        line, then the filter argv one argument per line.
+        line, then the filter argv one argument per line. An argument
+        that holds a line break, starts with a double quote or is a
+        lone | is printed as a double-quoted string.
 
     help, --help
         Print this page.
@@ -123,18 +125,20 @@ OPTIONS
 EXIT STATUS
     0     help, <name> --help, --dry-run, or a target (and filter,
           when set) that exited 0.
-    2     via refused to run, printing why on stderr.
+    2     via refused to run, printing why on stderr. A target
+          that exits 2, or a filter that does after its target
+          exited 0, gives 2 as well.
     other the target's exit status, or the filter's when the target
-          exited 0 and the filter failed (including exit 2 from either
-          process); a shell reports a target or filter ended by a
-          signal as 128 plus the signal number.
+          exited 0 and the filter failed. A target or filter ended by
+          a signal, or a signal that reaches via before it starts a
+          target with a filter, gives 128 plus the signal number.
 
 FILES
     ./via.toml
         Read first, from the current folder.
     $XDG_CONFIG_HOME/via/via.toml
         Read when ./via.toml is absent; XDG_CONFIG_HOME defaults to
-        ~/.config.
+        ~/.config, and via skips this file when HOME is unset too.
 ```
 
 ## What it does
@@ -174,7 +178,7 @@ The benchmarks exercise config discovery and decoding, flag resolution, dry-run 
 
 What keeps it fast:
 
-- **One decode.** `via.toml` is streamed into typed structs in one pass, with names checked by hand rather than by regular expressions.
+- **One decode.** `via.toml` is decoded into typed structs in one pass, and a second one checks the keys' case only when the file holds a capital letter, a backslash or a non-ASCII character. Names are checked by hand rather than by regular expressions.
 - **No shell.** The target starts directly, so no shell process starts first.
 - **A small runtime.** Via runs once and exits, so `main.go` triggers garbage collection sooner than Go's default and caps Go at two processors, since via resolves one command on one goroutine.
 
@@ -190,7 +194,7 @@ What keeps it fast:
 
 The files a reader or contributor needs, from the program outward:
 
-- `main.go`: sets garbage collection and processor limits, reads the working directory, and passes arguments and streams to `src/cli`.
+- `main.go`: sets garbage collection and processor limits, and passes arguments and streams to `src/cli`.
 - `src/config/`: locates `via.toml`, decodes `via.toml` strictly with `github.com/pelletier/go-toml/v2`, and validates every target and flag rule.
 - `src/resolve/`: turns a target, shared flags, and passthrough arguments into the final `argv` without I/O.
 - `src/run/`: resolves executables, replaces via with a target, and runs a target beside its filter over an OS pipe when the target configures `output`.

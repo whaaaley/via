@@ -122,6 +122,18 @@ func pass(s os.Signal, commands ...*exec.Cmd) {
 	}
 }
 
+// startPassing starts the target and sends it each signal caught while it started.
+// That includes SIGINT, since a terminal sent it before there was a target to receive it.
+func startPassing(signals <-chan os.Signal, target *exec.Cmd) error {
+	if err := target.Start(); err != nil {
+		return err
+	}
+	for s := arrived(signals); s != nil; s = arrived(signals) {
+		_ = target.Process.Signal(s)
+	}
+	return nil
+}
+
 // waitPassing waits for the first command, passing each signal to it, or to the next command once it has been waited for.
 func waitPassing(signals <-chan os.Signal, commands ...*exec.Cmd) error {
 	done := make(chan error, 1)
@@ -206,9 +218,11 @@ func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stde
 	if s := arrived(signals); s != nil {
 		return abandon(s, filterCmd, w, signals), nil
 	}
-	if err := targetCmd.Start(); err != nil {
+	if err := startPassing(signals, targetCmd); err != nil {
 		w.Close()
-		_ = waitPassing(signals, filterCmd)
+		// The filter has nothing to read, and one that never reads its input would hold the refusal back for good.
+		_ = filterCmd.Process.Kill()
+		_ = filterCmd.Wait()
 		return 0, &StartError{Executable: argv[0], Err: err}
 	}
 	w.Close()

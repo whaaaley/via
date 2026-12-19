@@ -1,10 +1,13 @@
 package config
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
@@ -36,9 +39,15 @@ func validName(s string) bool {
 	return true
 }
 
+// exists counts a file that cannot be inspected, or a link to nothing, as there, so Load refuses it by name instead of via skipping to another config.
+func exists(path string) bool {
+	_, err := os.Lstat(path)
+	return err == nil || !errors.Is(err, fs.ErrNotExist)
+}
+
 func Find(dir string, getenv func(string) string) (string, error) {
 	local := filepath.Join(dir, "via.toml")
-	if _, err := os.Stat(local); err == nil {
+	if exists(local) {
 		return local, nil
 	}
 	base := getenv("XDG_CONFIG_HOME")
@@ -49,20 +58,19 @@ func Find(dir string, getenv func(string) string) (string, error) {
 		return "", ErrNotFound
 	}
 	global := filepath.Join(base, "via", "via.toml")
-	if _, err := os.Stat(global); err == nil {
+	if exists(global) {
 		return global, nil
 	}
 	return "", ErrNotFound
 }
 
 func Load(path string) (Config, error) {
-	f, err := os.Open(path)
+	data, err := os.ReadFile(path)
 	if err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
-	defer f.Close()
 	var config Config
-	dec := toml.NewDecoder(f)
+	dec := toml.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&config); err != nil {
 		var strict *toml.StrictMissingError
@@ -75,30 +83,85 @@ func Load(path string) (Config, error) {
 		}
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}
+	if err := checkCase(data); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
 	if config.Version != 1 {
 		return Config{}, fmt.Errorf("%s has version %d, and via reads version 1", path, config.Version)
 	}
-	for target, spec := range config.Targets {
-		if !validName(target) {
-			return Config{}, fmt.Errorf("%s: target name %s must be lowercase letters, digits and -, starting with a letter", path, target)
+	if err := first(config.Targets, checkTarget); err != nil {
+		return Config{}, fmt.Errorf("%s: %w", path, err)
+	}
+	return config, nil
+}
+
+// checkCase refuses a key such as ARGV, which the decoder takes for argv even in strict mode.
+// Only a capital, an escape or a non-ASCII letter such as İ can spell one, so a file holding none is not decoded again.
+func checkCase(data []byte) error {
+	if !slices.ContainsFunc(data, func(c byte) bool { return 'A' <= c && c <= 'Z' || c == '\\' || c >= 0x80 }) {
+		return nil
+	}
+	var doc map[string]any
+	if err := toml.Unmarshal(data, &doc); err != nil {
+		return err
+	}
+	var unknown []string
+	for key := range doc {
+		if key != "version" && key != "target" {
+			unknown = append(unknown, key)
 		}
-		if len(spec.Argv) == 0 {
-			return Config{}, fmt.Errorf("%s: target %s needs a non-empty argv", path, target)
-		}
-		if spec.Output != nil && len(spec.Output) == 0 {
-			return Config{}, fmt.Errorf("%s: target %s needs a non-empty output", path, target)
-		}
-		for flag, mapping := range spec.Flags {
-			if !validName(flag) {
-				return Config{}, fmt.Errorf("%s: flag name %s in target %s must be lowercase letters, digits and -, starting with a letter", path, flag, target)
-			}
-			if flag == "help" {
-				return Config{}, fmt.Errorf("%s: target %s may not map a flag named help", path, target)
-			}
-			if len(mapping) == 0 {
-				return Config{}, fmt.Errorf("%s: flag %s in target %s maps to no arguments", path, flag, target)
+	}
+	targets, _ := doc["target"].(map[string]any)
+	for name, value := range targets {
+		target, _ := value.(map[string]any)
+		for key := range target {
+			if key != "argv" && key != "output" && key != "flags" {
+				unknown = append(unknown, "target."+name+"."+key)
 			}
 		}
 	}
-	return config, nil
+	if len(unknown) == 0 {
+		return nil
+	}
+	slices.Sort(unknown)
+	return errors.New("unknown key " + strings.Join(unknown, ", "))
+}
+
+// first returns the error of the alphabetically first entry that has one, so a config with several mistakes reports the same one on every run.
+func first[V any](entries map[string]V, check func(string, V) error) error {
+	var firstName string
+	var firstErr error
+	for name, entry := range entries {
+		if firstErr != nil && name > firstName {
+			continue
+		}
+		if err := check(name, entry); err != nil {
+			firstName, firstErr = name, err
+		}
+	}
+	return firstErr
+}
+
+func checkTarget(target string, spec Target) error {
+	if !validName(target) {
+		return fmt.Errorf("target name %s must be lowercase letters, digits and -, starting with a letter", target)
+	}
+	if len(spec.Argv) == 0 || spec.Argv[0] == "" {
+		return fmt.Errorf("target %s needs a non-empty argv that starts with an executable", target)
+	}
+	if spec.Output != nil && (len(spec.Output) == 0 || spec.Output[0] == "") {
+		return fmt.Errorf("target %s needs a non-empty output that starts with an executable", target)
+	}
+	return first(spec.Flags, func(flag string, mapping []string) error {
+		if !validName(flag) {
+			return fmt.Errorf("flag name %s in target %s must be lowercase letters, digits and -, starting with a letter", flag, target)
+		}
+		if flag == "help" {
+			return fmt.Errorf("target %s may not map a flag named help", target)
+		}
+		if len(mapping) == 0 {
+			return fmt.Errorf("flag %s in target %s maps to no arguments", flag, target)
+		}
+		return nil
+	})
 }

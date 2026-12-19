@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strconv"
@@ -41,7 +42,7 @@ func invoke(t *testing.T, dir string, env map[string]string, runErr error, args 
 	var stdout, stderr bytes.Buffer
 	var calls []call
 	code := Run(args, Env{
-		Dir:    dir,
+		Getwd:  in(dir),
 		Getenv: func(key string) string { return env[key] },
 		Stdin:  strings.NewReader("input"),
 		Stdout: &stdout,
@@ -68,6 +69,10 @@ func invoke(t *testing.T, dir string, env map[string]string, runErr error, args 
 		},
 	})
 	return result{code: code, stdout: stdout.String(), stderr: stderr.String(), calls: calls}
+}
+
+func in(dir string) func() (string, error) {
+	return func() (string, error) { return dir, nil }
 }
 
 func project(t *testing.T) string {
@@ -284,6 +289,15 @@ flags.header = ["--header", "{}"]
 		}
 	})
 
+	t.Run("--dry-run quotes an argument its line would not hold as itself", func(t *testing.T) {
+		got := invoke(t, project(t), nil, nil, "--dry-run", "tool", "--", "a\nb", "c\rd", `"e"`, "|", `f "g" | h`, "")
+
+		want := "tool\n--base\n\"a\\nb\"\n\"c\\rd\"\n\"\\\"e\\\"\"\n\"|\"\nf \"g\" | h\n\n"
+		if got.code != 0 || got.stdout != want {
+			t.Fatalf("got exit %d, stdout %q; want %q", got.code, got.stdout, want)
+		}
+	})
+
 	t.Run("prints the output line after argv when the target sets output", func(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "via.toml")
@@ -315,7 +329,64 @@ flags.quiet = ["--silent"]
 	})
 }
 
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("disk full") }
+
+func TestFailedWrites(t *testing.T) {
+	dir := project(t)
+	for _, args := range [][]string{{"help"}, {"--help"}, {"--dry-run", "tool"}, {"tool", "--help"}} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			var stderr bytes.Buffer
+
+			code := Run(args, Env{Getwd: in(dir), Getenv: func(string) string { return "" }, Stdout: failingWriter{}, Stderr: &stderr})
+
+			if code != 2 || !strings.HasPrefix(stderr.String(), "via: cannot write output: disk full\nnext: ") {
+				t.Fatalf("got exit %d, stderr %q; want exit 2 naming the failed write", code, stderr.String())
+			}
+		})
+	}
+}
+
+// A process rather than a writer, since the Go runtime dies of SIGPIPE only for a write to the real stdout.
+func TestClosedPipe(t *testing.T) {
+	if os.Getenv("VIA_CLOSED_PIPE") != "" {
+		os.Exit(Run([]string{"help"}, Env{Stdout: os.Stdout, Stderr: os.Stderr}))
+	}
+	read, write, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	read.Close()
+	defer write.Close()
+	var stderr bytes.Buffer
+	cmd := exec.Command(os.Args[0], "-test.run=^TestClosedPipe$")
+	cmd.Env = append(os.Environ(), "VIA_CLOSED_PIPE=1")
+	cmd.Stdout, cmd.Stderr = write, &stderr
+
+	cmd.Run()
+
+	if code := cmd.ProcessState.ExitCode(); code != 2 || !strings.HasPrefix(stderr.String(), "via: cannot write output: ") {
+		t.Fatalf("got %v, stderr %q; want exit 2 naming the failed write", cmd.ProcessState, stderr.String())
+	}
+}
+
 func TestRefusals(t *testing.T) {
+	t.Run("an empty --config path is refused before any search", func(t *testing.T) {
+		var stderr bytes.Buffer
+		// With no via.toml in the folder, any search has to ask for the XDG config folder.
+		getenv := func(key string) string {
+			t.Errorf("via searched for a config, reading %s", key)
+			return ""
+		}
+
+		code := Run([]string{"--config", "", "tool"}, Env{Getwd: in(t.TempDir()), Getenv: getenv, Stderr: &stderr})
+
+		if code != 2 || !strings.HasPrefix(stderr.String(), "via: --config needs a path\nnext: ") {
+			t.Fatalf("got exit %d, stderr %q; want exit 2 refusing the empty path", code, stderr.String())
+		}
+	})
+
 	t.Run("no arguments prints the usage line", func(t *testing.T) {
 		refused(t, invoke(t, project(t), nil, nil), "usage: via")
 	})
@@ -330,6 +401,32 @@ func TestRefusals(t *testing.T) {
 
 	t.Run("--config with no path", func(t *testing.T) {
 		refused(t, invoke(t, project(t), nil, nil, "--config"), "via: --config needs a path")
+	})
+
+	t.Run("an unknown current folder stops only the search for a config", func(t *testing.T) {
+		path := filepath.Join(project(t), "via.toml")
+		for _, c := range []struct {
+			args []string
+			code int
+			err  string
+		}{
+			{[]string{"help"}, 0, ""},
+			{[]string{"--config", path, "--dry-run", "tool"}, 0, ""},
+			{[]string{"--dry-run", "tool"}, 2, "via: cannot find the current folder: gone\nnext: "},
+		} {
+			var stdout, stderr bytes.Buffer
+
+			code := Run(c.args, Env{Getwd: func() (string, error) { return "", errors.New("gone") }, Getenv: func(string) string { return "" }, Stdout: &stdout, Stderr: &stderr})
+
+			if code != c.code || !strings.HasPrefix(stderr.String(), c.err) || (stdout.Len() > 0) != (code == 0) {
+				t.Errorf("%q: got exit %d, stdout %q, stderr %q; want exit %d, stderr starting %q", c.args, code, stdout.String(), stderr.String(), c.code, c.err)
+			}
+		}
+	})
+
+	t.Run("a line break in a name or flag stays inside its line", func(t *testing.T) {
+		refused(t, invoke(t, project(t), nil, nil, "a\nb"), `via: no target a\nb in `)
+		refused(t, invoke(t, project(t), nil, nil, "tool", "--c\r\nd"), `has no flag --c\r\nd`)
 	})
 
 	t.Run("no config found", func(t *testing.T) {

@@ -22,7 +22,7 @@ func BenchmarkRun(b *testing.B) {
 				b.Fatal(err)
 			}
 			env := Env{
-				Dir:    dir,
+				Getwd:  in(dir),
 				Getenv: func(string) string { return "" },
 				Stdout: io.Discard,
 				Stderr: io.Discard,

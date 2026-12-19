@@ -11,6 +11,7 @@ Target help prints every path and argument Go-quoted and exits 0 without running
 
 Run `via --dry-run <name> [flags...] [-- <arg>...]` before running a new target or flag mapping
 Dry run prints the resolved target `argv` one argument per line, followed by `|` and the `output` filter `argv` when set, so a wrong mapping shows before the target runs
+An argument that holds a line break, starts with a double quote or is a lone `|` is printed as a double-quoted string, so read each line as one argument
 
 Place via's own options, `--config <path>` and `--dry-run`, before `<name>`, and place every positional argument after `--`
 Via reads every argument after `<name>` and before `--` as a long flag (`--flag`, `--flag value` or `--flag=value`) and refuses any bare word or short flag there

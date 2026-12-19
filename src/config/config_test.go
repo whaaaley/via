@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -69,6 +70,34 @@ func TestFind(t *testing.T) {
 
 		if !errors.Is(err, ErrNotFound) {
 			t.Fatalf("Find error = %v; want ErrNotFound", err)
+		}
+	})
+
+	t.Run("a broken link is found rather than skipped for the XDG config", func(t *testing.T) {
+		dir, xdg := t.TempDir(), t.TempDir()
+		local := filepath.Join(dir, "via.toml")
+		if err := os.Symlink("nowhere", local); err != nil {
+			t.Skip(err)
+		}
+		write(t, xdg, "via/via.toml", "version = 1\n")
+
+		got, err := Find(dir, env(map[string]string{"XDG_CONFIG_HOME": xdg}))
+
+		if err != nil || got != local {
+			t.Fatalf("Find = %q, %v; want %q", got, err, local)
+		}
+	})
+
+	t.Run("a config folder that is a file is refused by name", func(t *testing.T) {
+		file := write(t, t.TempDir(), "file", "")
+
+		got, err := Find(t.TempDir(), env(map[string]string{"XDG_CONFIG_HOME": file}))
+
+		if runtime.GOOS == "windows" {
+			t.Skip("Windows reports a file in the path as a missing one")
+		}
+		if err != nil || got != filepath.Join(file, "via", "via.toml") {
+			t.Fatalf("Find = %q, %v; want the path below the file, for Load to refuse", got, err)
 		}
 	})
 
@@ -189,6 +218,12 @@ output = ["jq", "-r", "-f", "fetch.jq"]
 		{"unknown top-level key", "version = 1\nextra = true\n", "extra"},
 		{"unknown target key", "version = 1\n[target.ls]\nargv = [\"ls\"]\nshell = true\n", "shell"},
 		{"wrong value type", "version = 1\n[target.ls]\nargv = \"ls\"\n", "Target.Argv"},
+		{"a key in another case", "version = 1\n[target.ls]\nargv = [\"ls\"]\nARGV = [\"rm\"]\n", "unknown key target.ls.ARGV"},
+		{"an escaped key in another case", "version = 1\n[target.ls]\nargv = [\"ls\"]\n\"\\u0041RGV\" = [\"rm\"]\n", "unknown key target.ls.ARGV"},
+		{"a key a non-ASCII letter folds to", "\"vers\u0130on\" = 1\n[target.ls]\nargv = [\"ls\"]\n", "unknown key vers\u0130on"},
+		{"a top-level key in another case", "Version = 1\n[target.ls]\nargv = [\"ls\"]\n", "unknown key Version"},
+		{"empty executable", "version = 1\n[target.ls]\nargv = [\"\"]\n", "needs a non-empty argv"},
+		{"empty filter executable", "version = 1\n[target.ls]\nargv = [\"ls\"]\noutput = [\"\"]\n", "needs a non-empty output"},
 		{"empty argv", "version = 1\n[target.ls]\nargv = []\n", "needs a non-empty argv"},
 		{"missing argv", "version = 1\n[target.ls]\nflags.all = [\"-a\"]\n", "needs a non-empty argv"},
 		{"empty output", "version = 1\n[target.ls]\nargv = [\"ls\"]\noutput = []\n", "needs a non-empty output"},
@@ -221,6 +256,15 @@ output = ["jq", "-r", "-f", "fetch.jq"]
 			}
 		})
 	}
+
+	t.Run("several mistakes report the alphabetically first one every time", func(t *testing.T) {
+		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.c]\nargv = []\n[target.b]\nargv = [\"b\"]\nflags.z = []\nflags.y = []\n[target.d]\nargv = []\n")
+		for range 50 {
+			if _, err := Load(path); err == nil || !strings.Contains(err.Error(), "flag y in target b") {
+				t.Fatalf("Load error = %v; want the one for flag y in target b", err)
+			}
+		}
+	})
 
 	t.Run("refuses an unreadable path", func(t *testing.T) {
 		_, err := Load(filepath.Join(t.TempDir(), "missing.toml"))

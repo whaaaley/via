@@ -1,3 +1,7 @@
+//go:build unix
+
+// The helpers below send each other signals, which Windows does not have.
+
 package run
 
 import (
@@ -144,7 +148,8 @@ func runPipeHelper() {
 		os.Exit(9)
 	case "filter-stuck":
 		os.Stdout.WriteString("ready")
-		select {}
+		// Go ends a program whose every goroutine is blocked, so a bare select would not stay stuck.
+		time.Sleep(time.Minute)
 	case "filter-touch":
 		os.WriteFile(os.Args[2], []byte("ran"), 0o644)
 		os.Exit(0)
@@ -420,6 +425,21 @@ func TestPipe(t *testing.T) {
 		}
 	})
 
+	t.Run("a target that cannot start returns StartError past a filter that never reads", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		target := filepath.Join(t.TempDir(), "target")
+		if err := os.WriteFile(target, []byte("#!/via-test-no-such-interpreter\n"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := Pipe([]string{target}, []string{exe, "filter-stuck"}, t.TempDir(), strings.NewReader(""), io.Discard, io.Discard)
+
+		var startErr *StartError
+		if !errors.As(err, &startErr) || startErr.Executable != target {
+			t.Fatalf("Pipe error = %v; want StartError for %s", err, target)
+		}
+	})
+
 	t.Run("a missing target executable returns StartError without running the filter", func(t *testing.T) {
 		exe := helper(t, "pipe", "0")
 		marker := filepath.Join(t.TempDir(), "filter-ran")
@@ -563,6 +583,24 @@ func TestPipeSignal(t *testing.T) {
 
 		if status := filter.ProcessState.Sys().(syscall.WaitStatus); code != 128+int(syscall.SIGTERM) || !status.Signaled() {
 			t.Fatalf("abandon = %d with the filter %v; want %d and a signalled filter", code, filter.ProcessState, 128+int(syscall.SIGTERM))
+		}
+	})
+
+	t.Run("passes a SIGINT caught while the target started", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		reset()
+		defer signal.Reset(syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+		signals := make(chan os.Signal, 1)
+		signals <- syscall.SIGINT
+		target := exec.Command(exe, "filter-stuck")
+
+		if err := startPassing(signals, target); err != nil {
+			t.Fatal(err)
+		}
+
+		code, err := exitCode(target.Wait())
+		if err != nil || code != 128+int(syscall.SIGINT) {
+			t.Fatalf("the target ended with %d, %v; want %d", code, err, 128+int(syscall.SIGINT))
 		}
 	})
 

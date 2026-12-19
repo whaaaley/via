@@ -22,7 +22,9 @@ OPTIONS
     --dry-run
         Print the argv via would run, one argument per line, instead
         of running it. When the target sets output, print | on its own
-        line, then the filter argv one argument per line.
+        line, then the filter argv one argument per line. An argument
+        that holds a line break, starts with a double quote or is a
+        lone | is printed as a double-quoted string.
 
     help, --help
         Print this page.
@@ -33,16 +35,18 @@ OPTIONS
 EXIT STATUS
     0     help, <name> --help, --dry-run, or a target (and filter,
           when set) that exited 0.
-    2     via refused to run, printing why on stderr.
+    2     via refused to run, printing why on stderr. A target
+          that exits 2, or a filter that does after its target
+          exited 0, gives 2 as well.
     other the target's exit status, or the filter's when the target
-          exited 0 and the filter failed (including exit 2 from either
-          process); a shell reports a target or filter ended by a
-          signal as 128 plus the signal number.
+          exited 0 and the filter failed. A target or filter ended by
+          a signal, or a signal that reaches via before it starts a
+          target with a filter, gives 128 plus the signal number.
 
 FILES
     ./via.toml
         Read first, from the current folder.
     $XDG_CONFIG_HOME/via/via.toml
         Read when ./via.toml is absent; XDG_CONFIG_HOME defaults to
-        ~/.config.
+        ~/.config, and via skips this file when HOME is unset too.
 `
