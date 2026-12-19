@@ -10,8 +10,10 @@ Via is a command-line tool that translates flags from a shared flag interface in
 
 Different command-line tools spell the same option differently: `curl -o page.html` and `wget -O page.html` both write output to a file.
 Via reads a [TOML](https://toml.io/) configuration file named `via.toml`.
+
 Each named entry in `via.toml` is a target.
 A target lists the command's base argument vector (`argv`: the executable followed by any fixed leading arguments) and maps each shared long flag (a flag starting with `--`) onto the arguments that target expects.
+
 Each target can also declare an optional output filter command to turn the target's standard output into a shared line format.
 
 For example, this `via.toml` gives `curl` and `wget` the same `--out` and `--quiet` flags, using `{}` as the placeholder for a value flag's argument (such as `--out page.html`), while a mapping without `{}` is a boolean flag taking no argument (such as `--quiet`):
@@ -45,16 +47,18 @@ Via starts each target directly through the operating system rather than through
 
 ## Background
 
-A script, alias or coding-agent harness that drives several similar tools often needs a single flag interface across those tools.
-A shell alias cannot translate flags because an alias only prepends fixed words.
-An alias cannot turn `--out page.html` into `--output page.html` for `curl` and `--output-document=page.html` for `wget`.
-A shell script can translate flags, but each wrapped tool needs its own flag parser, quoting rules, and `--` forwarding for positional arguments.
-Filtering output in shell also requires extra pipeline plumbing to preserve the target's exit status.
-Task runners such as `just`, `mise` and `go-task` run shell recipes, so each target still needs its own shell glue.
+A script, alias or coding-agent harness that drives several similar tools often needs one set of flags across all of them.
+The usual ways to get there each fall short:
 
-Via replaces that per-tool shell glue with data.
-A single `via.toml` declares every target's base arguments, flag translations and optional output filter.
-Via applies the same parser, direct process execution, `--dry-run` preview (printing the command without running it) and `<name> --help` inspection (printing a target's flags) to every target.
+- **A shell alias** only puts fixed words in front, so it cannot turn `--out page.html` into `--output page.html` for `curl` and `--output-document=page.html` for `wget`.
+- **A shell script** can translate flags, but every wrapped tool needs its own flag parser, quoting rules and `--` forwarding.
+  Filtering output takes more pipeline plumbing to keep the target's exit status.
+- **A task runner** such as `just`, `mise` or `go-task` runs shell recipes, so each target still needs its own shell code.
+
+Via replaces that per-tool shell code with data: one `via.toml` declares every target's base arguments, flag translations and optional output filter.
+
+Every target then gets the same parser and runs directly, without a shell.
+`--dry-run` prints a command without running it, and `<name> --help` prints a target's flags.
 
 ## Install
 
@@ -174,7 +178,9 @@ Run the Go benchmarks from the repository root:
 go test ./src/cli -run '^$' -bench '^BenchmarkRun$' -benchmem -count=10
 ```
 
-The benchmarks exercise config discovery and decoding, flag resolution, dry-run output, and target help with one or fifty configured targets. The runner uses a stub for target execution. Measure a built `via` binary separately when comparing startup or child-process costs.
+The benchmarks cover finding and decoding the config, resolving flags, dry-run output and target help, each with one and with fifty targets.
+
+They replace the target with a stub, so measure a built `via` binary separately to compare startup costs.
 
 What keeps it fast:
 
@@ -192,21 +198,25 @@ What keeps it fast:
 
 ## Project structure
 
-The files a reader or contributor needs, from the program outward:
+```
+main.go                       entry point: sets runtime limits, then runs src/cli
+src/
+  cli/                        via's own options, the usage page, --dry-run and refusals
+  config/                     finds, decodes and validates via.toml
+  resolve/                    turns a target and shared flags into the final argv
+  run/                        replaces via with the target, or runs it beside its filter
+examples/                     ready-to-copy via.toml files and their jq filters
+REFERENCE.md                  the full via.toml format and every refusal
+SKILL.md                      rules for coding agents that call via
+AGENTS.md, CLAUDE.md          links to this README, for coding agents
+.canon/                       architecture rules, and script rules shared with sibling projects
+scripts/
+  check                       runs the lint, test and rule checks
+  ci/create-release.sh        publishes a GitHub release
+.github/workflows/            runs the checks, and releases main once they pass
+```
 
-- `main.go`: sets garbage collection and processor limits, and passes arguments and streams to `src/cli`.
-- `src/config/`: locates `via.toml`, decodes `via.toml` strictly with `github.com/pelletier/go-toml/v2`, and validates every target and flag rule.
-- `src/resolve/`: turns a target, shared flags, and passthrough arguments into the final `argv` without I/O.
-- `src/run/`: resolves executables, replaces via with a target, and runs a target beside its filter over an OS pipe when the target configures `output`.
-- `src/cli/`: parses via's own options, prints the usage page, `<name> --help`, `--dry-run`, and exit-2 refusals.
-- `scripts/check`: runs the lint and test checks, and the `.canon/` rule checks.
-- `.canon/`: via's own architectural rules, and script rules shared with sibling projects, checked by [canon](https://github.com/whaaaley/canon), a command-line tool that tests rules against the repository's files.
-- `examples/`: `via.toml` files to copy from, with the `jq` filters `examples/agents.toml` uses.
-- `REFERENCE.md`: the full `via.toml` format, flag mapping, target help, output filter, and every exit code and refusal.
-- `SKILL.md`: the rules an agent follows when calling via or editing `via.toml`.
-- `AGENTS.md` and `CLAUDE.md`: symlinks to this README, for coding agents that look for those filenames.
-- `.github/workflows/check.yaml`: runs the lint and test checks on pull requests, releases and manual workflow runs.
-- `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks and publish a GitHub release, which `go install github.com/whaaaley/via@latest` installs.
+[canon](https://github.com/whaaaley/canon) is a separate tool that tests the rules in `.canon/` against the files; `scripts/check decisions` runs it.
 
 ## Testing instructions
 
