@@ -199,6 +199,13 @@ What keeps it fast:
 - **No shell.** The target starts directly, so no shell process starts first.
 - **A small runtime.** Via prepares one command and is then done, so `main.go` limits Go to two processors and has it free unused memory sooner than it does by default.
 
+### Size
+
+<img src="results-size.svg" width="100%" alt="Lines of code of via">
+
+The chart counts via's own Go code, tests included, without blanks, comments or generated code.
+`scripts/loc.sh` draws it again from the tracked files.
+
 ## Prior art
 
 - **`find -exec`, `xargs -I {}`, GNU `parallel`, and `fd -x`**: each of these Unix commands replaces `{}` with an argument.
@@ -221,9 +228,14 @@ examples/                     ready-to-copy via.toml files and their jq filters
 REFERENCE.md                  the full via.toml format and every refusal
 SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
-.canon/                       via's architecture rules, and its rules for scripts and workflows
+.canon/                       via's architecture rules, and its rules for docs, scripts and workflows
+.hooks/                       the maintainer's Git hooks, which need tools via does not ship
+parity.toml                   which files via keeps in step with its sibling projects
+parity.answers.toml           why each remaining difference from those projects stays
+results-size.svg              the lines-of-code chart above
 scripts/
   check                       runs the lint, test and rule checks
+  loc.sh                      draws results-size.svg, the lines-of-code chart
   ci/create-release.sh        publishes a GitHub release
 .github/workflows/            runs the checks, and releases main once they pass
 ```
