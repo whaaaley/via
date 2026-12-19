@@ -68,7 +68,11 @@ func Run(args []string, env Env) int {
 	name := args[0]
 	target, ok := file.Targets[name]
 	if !ok {
-		return refuse(env, "via: no target "+name+" in "+path, "add [target."+name+"] to "+path+" or use another target")
+		next := "add [target." + name + "] to " + path + " or use another target"
+		if !config.ValidName(name) {
+			next = "use another target, since a target name must be " + config.NameRule
+		}
+		return refuse(env, "via: no target "+name+" in "+path, next)
 	}
 	if len(args) == 2 && args[1] == "--help" {
 		return print(env, targetHelp(name, path, target))
@@ -93,11 +97,13 @@ func Run(args []string, env Env) int {
 		code, err = env.Run(argv, env.Stdin, env.Stdout, env.Stderr)
 	}
 	if err != nil {
-		var startErr *run.StartError
-		if errors.As(err, &startErr) {
-			return refuse(env, "via: "+startErr.Error(), "install "+startErr.Executable+" or fix the command in "+path)
+		startErr := &run.StartError{Executable: argv[0], Err: err}
+		errors.As(err, &startErr)
+		next := "fix the command in " + path + " or the arguments given to it"
+		if run.NotFound(err) {
+			next = "install " + startErr.Executable + " or fix the command in " + path
 		}
-		return refuse(env, "via: cannot run "+argv[0]+": "+err.Error(), "install "+argv[0]+" or fix the argv in "+path)
+		return refuse(env, "via: "+startErr.Error(), next)
 	}
 	return code
 }

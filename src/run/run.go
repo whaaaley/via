@@ -3,6 +3,7 @@ package run
 import (
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -24,6 +25,13 @@ func (e *StartError) Error() string {
 
 func (e *StartError) Unwrap() error {
 	return e.Err
+}
+
+// NotFound reports whether err says an executable was not found, rather than found and not started.
+// Only a failed search counts: a script whose interpreter is missing is there itself, though starting it reports a missing file too.
+func NotFound(err error) bool {
+	var search *exec.Error
+	return errors.As(err, &search) && (errors.Is(search, exec.ErrNotFound) || errors.Is(search, fs.ErrNotExist))
 }
 
 type syncWriter struct {

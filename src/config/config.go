@@ -26,7 +26,11 @@ type Config struct {
 
 var ErrNotFound = errors.New("no via.toml found")
 
-func validName(s string) bool {
+// NameRule is the rule ValidName holds a name to, as refusals state it.
+const NameRule = "lowercase letters, digits and -, starting with a letter"
+
+// ValidName reports whether a target or flag may have the name.
+func ValidName(s string) bool {
 	if len(s) == 0 || s[0] < 'a' || s[0] > 'z' {
 		return false
 	}
@@ -143,8 +147,8 @@ func first[V any](entries map[string]V, check func(string, V) error) error {
 }
 
 func checkTarget(target string, spec Target) error {
-	if !validName(target) {
-		return fmt.Errorf("target name %s must be lowercase letters, digits and -, starting with a letter", target)
+	if !ValidName(target) {
+		return fmt.Errorf("target name %s must be "+NameRule, target)
 	}
 	if len(spec.Argv) == 0 || spec.Argv[0] == "" {
 		return fmt.Errorf("target %s needs a non-empty argv that starts with an executable", target)
@@ -153,8 +157,8 @@ func checkTarget(target string, spec Target) error {
 		return fmt.Errorf("target %s needs a non-empty output that starts with an executable", target)
 	}
 	return first(spec.Flags, func(flag string, mapping []string) error {
-		if !validName(flag) {
-			return fmt.Errorf("flag name %s in target %s must be lowercase letters, digits and -, starting with a letter", flag, target)
+		if !ValidName(flag) {
+			return fmt.Errorf("flag name %s in target %s must be "+NameRule, flag, target)
 		}
 		if flag == "help" {
 			return fmt.Errorf("target %s may not map a flag named help", target)

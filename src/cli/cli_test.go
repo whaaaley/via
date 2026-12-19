@@ -11,6 +11,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -449,6 +450,16 @@ func TestRefusals(t *testing.T) {
 		}
 	})
 
+	t.Run("a name no target can have", func(t *testing.T) {
+		for _, name := range []string{"", "a.b", "a b", "Tool", "1st"} {
+			got := invoke(t, project(t), nil, nil, name)
+			refused(t, got, "via: no target "+name+" in ")
+			if want := "\nnext: use another target, since a target name must be lowercase letters, digits and -, starting with a letter\n"; !strings.HasSuffix(got.stderr, want) {
+				t.Errorf("%q: got stderr %q, want it to end %q", name, got.stderr, want)
+			}
+		}
+	})
+
 	t.Run("a line break in a name or flag stays inside its line", func(t *testing.T) {
 		refused(t, invoke(t, project(t), nil, nil, "a\nb"), `via: no target a\nb in `)
 		refused(t, invoke(t, project(t), nil, nil, "tool", "--c\r\nd"), `has no flag --c\r\nd`)
@@ -506,6 +517,18 @@ func TestRefusals(t *testing.T) {
 		}
 	})
 
+	t.Run("a command that is there but cannot start", func(t *testing.T) {
+		// A script whose interpreter is missing fails to start with the same error as a missing file.
+		for _, cause := range []error{syscall.ENOENT, syscall.EACCES, &exec.Error{Name: "tool", Err: syscall.EISDIR}} {
+			dir := project(t)
+			got := invoke(t, dir, nil, &run.StartError{Executable: "tool", Err: cause}, "tool")
+			want := "via: cannot run tool: " + cause.Error() + "\nnext: fix the command in " + filepath.Join(dir, "via.toml") + " or the arguments given to it\n"
+			if got.code != 2 || got.stdout != "" || got.stderr != want {
+				t.Errorf("got exit %d, stdout %q, stderr %q; want exit 2 and stderr %q", got.code, got.stdout, got.stderr, want)
+			}
+		}
+	})
+
 	t.Run("a filter executable that cannot start names the filter", func(t *testing.T) {
 		dir := t.TempDir()
 		body := "version = 1\n[target.tool]\nargv = [\"tool\"]\noutput = [\"missing-jq\"]\n"
@@ -513,10 +536,10 @@ func TestRefusals(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		got := invoke(t, dir, nil, &run.StartError{Executable: "missing-jq", Err: errors.New("not found")}, "tool")
+		got := invoke(t, dir, nil, &run.StartError{Executable: "missing-jq", Err: &exec.Error{Name: "missing-jq", Err: exec.ErrNotFound}}, "tool")
 
 		lines := strings.Split(strings.TrimSuffix(got.stderr, "\n"), "\n")
-		if got.code != 2 || len(lines) != 2 || lines[0] != "via: cannot run missing-jq: not found" || !strings.HasPrefix(lines[1], "next: install missing-jq or fix the command in ") {
+		if got.code != 2 || len(lines) != 2 || !strings.HasPrefix(lines[0], "via: cannot run missing-jq: ") || !strings.HasPrefix(lines[1], "next: install missing-jq or fix the command in ") {
 			t.Fatalf("got %#v", got)
 		}
 	})
