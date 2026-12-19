@@ -5,16 +5,10 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/whaaaley/via/src/config"
 )
-
-var benchTarget = config.Target{
-	Argv:  []string{"tool", "--base"},
-	Flags: map[string][]string{"out": {"--output", "{}"}, "quiet": {"--silent"}},
-}
 
 // countingWriter counts the bytes written to it, so a benchmark can tell that via printed its output.
 type countingWriter int
@@ -22,6 +16,12 @@ type countingWriter int
 func (c *countingWriter) Write(p []byte) (int, error) {
 	*c += countingWriter(len(p))
 	return len(p), nil
+}
+
+// WriteString keeps io.WriteString from copying the text into bytes, as os.Stdout's does, so no copy is measured.
+func (c *countingWriter) WriteString(s string) (int, error) {
+	*c += countingWriter(len(s))
+	return len(s), nil
 }
 
 func BenchmarkRun(b *testing.B) {
@@ -52,7 +52,7 @@ func BenchmarkRun(b *testing.B) {
 			}{
 				{"Resolve", []string{"tool", "--quiet", "--out", "report.txt", "--", "input.txt"}, ""},
 				{"DryRun", []string{"--dry-run", "tool", "--quiet", "--out", "report.txt", "--", "input.txt"}, "tool\n--base\n--silent\n--output\nreport.txt\ninput.txt\n"},
-				{"TargetHelp", []string{"tool", "--help"}, targetHelp("tool", filepath.Join(dir, "via.toml"), benchTarget)},
+				{"TargetHelp", []string{"tool", "--help"}, "target tool\nconfig " + strconv.Quote(filepath.Join(dir, "via.toml")) + "\nargv \"tool\" \"--base\"\nflag out value \"--output\" \"{}\"\nflag quiet boolean \"--silent\"\n"},
 			} {
 				b.Run(command.name, func(b *testing.B) {
 					b.ReportAllocs()
@@ -62,8 +62,12 @@ func BenchmarkRun(b *testing.B) {
 							b.Fatalf("via returned %d", code)
 						}
 					}
-					if command.want == "" && ran != b.N || int(printed) != b.N*len(command.want) {
-						b.Fatalf("%d runs started %d targets and printed %d bytes; want %d bytes a run", b.N, ran, printed, len(command.want))
+					starts := 0
+					if command.want == "" {
+						starts = b.N
+					}
+					if ran != starts || int(printed) != b.N*len(command.want) {
+						b.Fatalf("%d runs started %d targets and printed %d bytes; want %d targets and %d bytes a run", b.N, ran, printed, starts, len(command.want))
 					}
 				})
 			}
