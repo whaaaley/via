@@ -32,9 +32,9 @@ flags.header = ["--header={}"]
 
 - `version` must be `1`.
 - `argv` is the target's command and leading arguments, at least one element.
-  The first element of `argv` is the executable, found on `PATH` unless the element contains a `/`; a relative path containing `/` resolves against the current working directory.
+  The first element of `argv` is the executable, found on `PATH` unless the element contains a `/`, or on Windows a `\`; a relative path containing either resolves against the current working directory.
 - `output` is an optional filter command and its arguments, at least one element when present.
-  The first element of `output` is the filter executable, found on `PATH` unless the element contains a `/`; a relative path containing `/` resolves against the folder holding `via.toml`.
+  The first element of `output` is the filter executable, found on `PATH` unless the element contains a `/`, or on Windows a `\`; a relative path containing either resolves against the folder holding `via.toml`.
   The filter runs with its working directory set to the folder holding `via.toml`, so relative paths in `output` (such as a filter file like `-f filter.jq`) resolve beside the config file.
 - `flags` maps each shared flag name to the arguments the flag becomes, at least one element.
   A mapping holding `{}` in any element is a value flag; each `{}` is replaced with the value given.

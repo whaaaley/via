@@ -13,8 +13,9 @@ import (
 )
 
 // TestMain lets a copy of the test binary stand in for a target or a filter.
+// The marker holds the parent's process id, so one left in the environment cannot end the test run itself.
 func TestMain(m *testing.M) {
-	if os.Getenv("VIA_WINDOWS_HELPER") == "" {
+	if os.Getenv("VIA_WINDOWS_HELPER") != strconv.Itoa(os.Getppid()) {
 		os.Exit(m.Run())
 	}
 	input, _ := io.ReadAll(os.Stdin)
@@ -41,7 +42,7 @@ func install(t *testing.T, paths ...string) {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("VIA_WINDOWS_HELPER", "1")
+	t.Setenv("VIA_WINDOWS_HELPER", strconv.Itoa(os.Getpid()))
 }
 
 func TestExecWindows(t *testing.T) {
