@@ -37,9 +37,9 @@ OPTIONS
 EXIT STATUS
     0     help, <name> --help, --dry-run, or a target (and filter,
           when set) that exited 0.
-    2     via refused to run, printing why on stderr. A target
-          that exits 2, or a filter that does after its target
-          exited 0, gives 2 as well.
+    2     via refused to run, printing why on stderr if stderr
+          can be written. A target that exits 2, or a filter that
+          does after its target exited 0, gives 2 as well.
     other the target's exit status, or the filter's when the target
           exited 0 and the filter failed. A target or filter ended by
           a signal, or a signal that reaches via before it starts a

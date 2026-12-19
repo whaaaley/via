@@ -95,7 +95,7 @@ canon owns its stdout, where via passes the target's stdout through and would co
 title = "Usage lists exit 2 and stderr for refusals"
 paths = ["README.md"]
 claims = [
-  { op = "contains", value = "2     via refused to run, printing why on stderr." },
+  { op = "contains", value = "2     via refused to run, printing why on stderr if stderr\n          can be written." },
 ]
 why = """
 The usage text gives callers the exit code and output stream they can use to detect a refusal.

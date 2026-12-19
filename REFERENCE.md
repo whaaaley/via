@@ -144,11 +144,11 @@ Windows cannot replace a process, so there via runs the target as a child and ex
 ## Exit codes and refusals
 
 - `0`: `help`, `--help`, `<name> --help`, `--dry-run`, or a target (and filter, when set) that exited 0.
-- `2`: via refused to run (printing a reason line and `next:` line on `stderr`), or the target (or a failing filter after a zero target exit) itself exited 2.
+- `2`: via refused to run (printing a reason line and `next:` line on `stderr` if it can be written), or the target (or a failing filter after a zero target exit) itself exited 2.
 - Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process (as a shell reports it when the target replaced via).
 
-Via writes every refusal to stderr as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2.
-Via still exits 2 when stderr is a pipe whose reading end is closed.
+Via writes every refusal to stderr, if stderr can be written, as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2.
+Via still exits 2 when stderr cannot be written, such as a pipe whose reading end is closed, but those lines are then lost.
 A line break inside either line is written as `\n` or `\r`, so a refusal is always two lines:
 
 - no `<name>`, or an unknown option before `<name>`: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;
