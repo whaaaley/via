@@ -75,9 +75,10 @@ func runPipeHelper() {
 		syscall.Kill(os.Getpid(), syscall.SIGTERM)
 		select {}
 	case "target-trap":
-		caught := make(chan os.Signal, 1)
-		signal.Notify(caught, syscall.SIGTERM, syscall.SIGHUP)
 		number, _ := strconv.Atoi(os.Args[2])
+		// via passes on even a SIGINT that arrives while it is still starting this process, so that signal is caught here too.
+		caught := make(chan os.Signal, 2)
+		signal.Notify(caught, syscall.Signal(number), syscall.SIGTERM)
 		syscall.Kill(os.Getppid(), syscall.Signal(number))
 		// The SIGTERM that follows gets back here only if via outlived the signal before it.
 		syscall.Kill(os.Getppid(), syscall.SIGTERM)
