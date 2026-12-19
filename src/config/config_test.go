@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -50,6 +51,18 @@ func TestFind(t *testing.T) {
 		}
 	})
 
+	t.Run("XDG_CONFIG_HOME wins over HOME/.config", func(t *testing.T) {
+		xdg, home := t.TempDir(), t.TempDir()
+		global := write(t, xdg, "via/via.toml", "version = 1\n")
+		write(t, home, ".config/via/via.toml", "version = 1\n")
+
+		got, err := Find(t.TempDir(), env(map[string]string{"XDG_CONFIG_HOME": xdg, "HOME": home}))
+
+		if err != nil || got != global {
+			t.Fatalf("Find = %q, %v; want %q", got, err, global)
+		}
+	})
+
 	t.Run("an unset XDG_CONFIG_HOME falls back to HOME/.config", func(t *testing.T) {
 		dir, home := t.TempDir(), t.TempDir()
 		global := write(t, home, ".config/via/via.toml", "version = 1\n")
@@ -77,8 +90,9 @@ func TestFind(t *testing.T) {
 		dir, xdg := t.TempDir(), t.TempDir()
 		local := filepath.Join(dir, "via.toml")
 		if err := os.Symlink("nowhere", local); err != nil {
-			if runtime.GOOS == "windows" {
-				t.Skip("Windows lets only some users create a link:", err)
+			const privilegeNotHeld = syscall.Errno(1314)
+			if runtime.GOOS == "windows" && errors.Is(err, privilegeNotHeld) {
+				t.Skip("this Windows user may not create links")
 			}
 			t.Fatal(err)
 		}

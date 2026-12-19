@@ -63,13 +63,17 @@ func TestArgv(t *testing.T) {
 }
 
 func TestArgvDoesNotAliasTheConfig(t *testing.T) {
-	_, err := Argv(target, "tool", []string{"--out", "a"})
+	// Spare room behind the base argv is what an append to it would write into.
+	spare := []string{"tool", "--base", "untouched", "untouched"}
+	roomy := config.Target{Argv: spare[:2], Flags: map[string][]string{"out": {"--output", "{}"}}}
+
+	_, err := Argv(roomy, "tool", []string{"--out", "a"})
+
 	if err != nil {
 		t.Fatal(err)
 	}
-
-	if !reflect.DeepEqual(target.Flags["out"], []string{"--output", "{}"}) || !reflect.DeepEqual(target.Argv, []string{"tool", "--base"}) {
-		t.Fatalf("target changed to %#v", target)
+	if !reflect.DeepEqual(roomy.Flags["out"], []string{"--output", "{}"}) || !reflect.DeepEqual(spare, []string{"tool", "--base", "untouched", "untouched"}) {
+		t.Fatalf("Argv changed the config to %q, %q", spare, roomy.Flags["out"])
 	}
 }
 
