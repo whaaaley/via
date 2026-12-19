@@ -185,12 +185,10 @@ The files a reader or contributor needs, from the program outward:
 - `parity.toml`: configures [parity](https://github.com/whaaaley/parity), a tool that compares shared repository files against a template repository (a local checkout of [canon](https://github.com/whaaaley/canon) at `../canon`).
 - `parity.answers.toml`: records the explanations for each difference `parity check` finds between via and its template.
 - `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at the folder.
-- `chapters/` and `sagas/`: via is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review; `chapters/` and `sagas/` hold the steps that build via.
 - `canon.toml`: via's own architectural rules, checked by [canon](https://github.com/whaaaley/canon), a command-line tool that tests rules in `canon.toml` against the repository's files.
 - `REFERENCE.md`: the full `via.toml` format, flag mapping, target help, output filter, and every exit code and refusal.
 - `SKILL.md`: the rules an agent follows when calling via or editing `via.toml`.
 - `AGENTS.md` and `CLAUDE.md`: symlinks to this README, for coding agents that look for those filenames.
-- `tools.config.json`, `scripts/review`, and `scripts/issues`: saga's project settings and helper scripts.
 - `.github/workflows/check.yaml`: runs the lint and test checks on pull requests, releases and manual workflow runs.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks and publish a GitHub release, which `go install github.com/whaaaley/via@latest` installs.
 
