@@ -41,3 +41,20 @@ func TestPathsStayUncleaned(t *testing.T) {
 		}
 	}
 }
+
+func TestWindowsPaths(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("only Windows has drives")
+	}
+	for _, tc := range []struct{ name, got, want string }{
+		{"join to a drive's current folder adds no separator", Join(`C:`, "via.toml"), `C:via.toml`},
+		{"join to a drive's root", Join(`C:\`, "via.toml"), `C:\via.toml`},
+		{"join resolves .. as Windows does", Join(`C:\a\link\..`, "x"), `C:\a\x`},
+		{"dir of a file in a drive's current folder", Dir(`C:via.toml`), `C:`},
+		{"dir of a file in a drive's root", Dir(`C:\via.toml`), `C:\`},
+	} {
+		if tc.got != tc.want {
+			t.Errorf("%s: got %q, want %q", tc.name, tc.got, tc.want)
+		}
+	}
+}
