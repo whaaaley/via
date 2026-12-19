@@ -147,6 +147,19 @@ Via finds `via.toml`, resolves the target's `argv` from the given flags, and run
 - [Output filter](REFERENCE.md#output-filter) covers piping a target through a filter and which exit status wins.
 - [Running the target](REFERENCE.md#running-the-target) and [Exit codes and refusals](REFERENCE.md#exit-codes-and-refusals) list every exit code and refusal message.
 
+## Examples
+
+The [examples/](examples/) folder holds configurations to copy from, each usable in place with `--config`:
+
+- [examples/http.toml](examples/http.toml) gives `curl` and `wget` one set of download flags.
+- [examples/search.toml](examples/search.toml) gives `rg` (ripgrep) and `grep` one set of search flags.
+- [examples/agents.toml](examples/agents.toml) gives the coding agents `agy`, `claude` and `codex` one set of flags, and uses a `jq` filter beside it to turn each agent's event stream into the same lines.
+
+```sh
+via --config examples/search.toml rg --ignore-case -- argv src
+via --config examples/search.toml grep --ignore-case -- argv src
+```
+
 ## Performance
 
 ### Benchmark via

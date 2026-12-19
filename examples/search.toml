@@ -1,0 +1,16 @@
+# One flag set for two search tools, showing one shared flag that becomes several arguments.
+version = 1
+
+[target.rg]
+argv = ["rg", "--line-number", "--no-heading"]
+flags.ignore-case = ["--ignore-case"]
+flags.files = ["--files-with-matches"]
+flags.context = ["--context", "{}"]
+flags.include = ["--glob", "{}"]
+
+[target.grep]
+argv = ["grep", "--recursive", "--line-number", "--extended-regexp", "--binary-files=without-match"]
+flags.ignore-case = ["--ignore-case"]
+flags.files = ["--files-with-matches"]
+flags.context = ["--context={}"]
+flags.include = ["--include={}"]

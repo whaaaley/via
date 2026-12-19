@@ -1,0 +1,16 @@
+# One flag set for two download tools, showing a separate value, an attached value and boolean flags.
+version = 1
+
+[target.curl]
+argv = ["curl", "--location", "--fail"]
+flags.out = ["--output", "{}"]
+flags.header = ["--header", "{}"]
+flags.connect-timeout = ["--connect-timeout", "{}"]
+flags.quiet = ["--silent", "--show-error"]
+
+[target.wget]
+argv = ["wget"]
+flags.out = ["--output-document={}"]
+flags.header = ["--header={}"]
+flags.connect-timeout = ["--connect-timeout={}"]
+flags.quiet = ["--no-verbose"]

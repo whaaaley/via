@@ -1,0 +1,27 @@
+# One flag set for three coding agents, whose event streams the jq filters beside this file turn into the same lines.
+version = 1
+
+[target.agy]
+argv = ["agy", "--output-format", "stream-json"]
+output = ["jq", "--unbuffered", "-r", "-f", "agy.jq"]
+flags.model = ["--model", "{}"]
+flags.effort = ["--effort", "{}"]
+flags.session = ["--conversation", "{}"]
+flags.prompt = ["-p", "{}"]
+
+[target.claude]
+argv = ["claude", "--output-format", "stream-json", "--verbose"]
+output = ["jq", "--unbuffered", "-r", "-f", "claude.jq"]
+flags.model = ["--model", "{}"]
+flags.effort = ["--effort", "{}"]
+flags.session = ["--resume", "{}"]
+flags.prompt = ["-p", "{}"]
+
+# codex reads the session id, then the prompt, by position, so give --session before --prompt and --prompt last.
+[target.codex]
+argv = ["codex", "exec", "--json"]
+output = ["jq", "--unbuffered", "-n", "-r", "-f", "codex.jq"]
+flags.model = ["--model", "{}"]
+flags.effort = ["-c", "model_reasoning_effort=\"{}\""]
+flags.session = ["resume", "{}"]
+flags.prompt = ["{}"]
