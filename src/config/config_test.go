@@ -67,6 +67,17 @@ func TestFind(t *testing.T) {
 		}
 	})
 
+	t.Run("an empty folder is the current one", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		write(t, ".", "via.toml", "version = 1\n")
+
+		got, err := Find("", env(nil))
+
+		if err != nil || got != "via.toml" {
+			t.Fatalf("Find = %q, %v; want via.toml", got, err)
+		}
+	})
+
 	t.Run("XDG_CONFIG_HOME is read when the current folder has none", func(t *testing.T) {
 		dir, xdg := t.TempDir(), t.TempDir()
 		global := write(t, xdg, "via/via.toml", "version = 1\n")

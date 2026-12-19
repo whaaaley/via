@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/pelletier/go-toml/v2"
+
+	"github.com/whaaaley/via/src/paths"
 )
 
 type Target struct {
@@ -49,27 +51,19 @@ func exists(path string) bool {
 	return err == nil || !errors.Is(err, fs.ErrNotExist)
 }
 
-// under joins rest to base without cleaning base, since filepath.Join drops a symlink along with the .. after it.
-func under(base, rest string) string {
-	if os.IsPathSeparator(base[len(base)-1]) {
-		return base + rest
-	}
-	return base + string(filepath.Separator) + rest
-}
-
 func Find(dir string, getenv func(string) string) (string, error) {
-	local := under(dir, "via.toml")
+	local := paths.Join(dir, "via.toml")
 	if exists(local) {
 		return local, nil
 	}
 	base := getenv("XDG_CONFIG_HOME")
 	if base == "" && getenv("HOME") != "" {
-		base = under(getenv("HOME"), ".config")
+		base = paths.Join(getenv("HOME"), ".config")
 	}
 	if base == "" {
 		return "", ErrNotFound
 	}
-	global := under(base, filepath.Join("via", "via.toml"))
+	global := paths.Join(base, filepath.Join("via", "via.toml"))
 	if exists(global) {
 		return global, nil
 	}

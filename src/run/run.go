@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"syscall"
+
+	"github.com/whaaaley/via/src/paths"
 )
 
 type StartError struct {
@@ -46,28 +48,21 @@ func (s *syncWriter) Write(p []byte) (int, error) {
 }
 
 // lookPath finds exe for a command that starts in dir, or in via's own folder when dir is empty.
-// It joins paths without cleaning them, since the system follows a symlink before a .. after it and filepath.Join drops both.
 func lookPath(exe, dir string) (string, error) {
-	inDir := dir != "" && strings.Contains(exe, "/") && !filepath.IsAbs(exe)
 	search := exe
-	if inDir {
-		search = strings.TrimSuffix(dir, "/") + "/" + strings.TrimPrefix(exe, "./")
-	}
-	path, err := exec.LookPath(search)
-	if err != nil {
-		return "", &StartError{Executable: exe, Err: err}
-	}
-	if inDir {
-		// The command starts in dir, so its own relative path is the one that reaches the file there.
-		return exe, nil
-	}
-	if dir != "" && !filepath.IsAbs(path) {
-		// A relative PATH folder was searched from via's own folder, and the command starts in dir.
-		here, err := os.Getwd()
-		if err != nil {
+	var err error
+	if dir != "" && strings.Contains(exe, "/") && !filepath.IsAbs(exe) {
+		if search, err = paths.Abs(paths.Join(dir, exe)); err != nil {
 			return "", &StartError{Executable: exe, Err: err}
 		}
-		return here + string(filepath.Separator) + path, nil
+	}
+	path, err := exec.LookPath(search)
+	if err == nil && dir != "" {
+		// A relative PATH folder is searched from via's own folder, not from dir.
+		path, err = paths.Abs(path)
+	}
+	if err != nil {
+		return "", &StartError{Executable: exe, Err: err}
 	}
 	return path, nil
 }

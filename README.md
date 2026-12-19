@@ -222,6 +222,7 @@ main.go                       entry point: sets runtime limits, then runs src/cl
 src/
   cli/                        via's own options, the usage page, --dry-run and refusals
   config/                     finds, decodes and validates via.toml
+  paths/                      joins paths without losing a symlink before a ..
   resolve/                    turns a target and shared flags into the final argv
   run/                        replaces via with the target, or runs it beside its filter
 examples/                     ready-to-copy via.toml files and their jq filters
