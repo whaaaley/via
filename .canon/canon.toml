@@ -1,4 +1,5 @@
 version = 4
+gitignore = true
 ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
 uses = []
 
@@ -85,9 +86,9 @@ stdout belongs to the target, so via's own refusal lines go to stderr where a pi
 """
 
 [[rule.rejected]]
-option = "Print refusals on stdout like canon and parity"
+option = "Print refusals on stdout like canon"
 why = """
-canon and parity own their stdout, where via passes the target's stdout through and would corrupt it.
+canon owns its stdout, where via passes the target's stdout through and would corrupt it.
 """
 
 [[rule]]

@@ -195,11 +195,9 @@ The files a reader or contributor needs, from the program outward:
 - `src/resolve/`: turns a target, shared flags, and passthrough arguments into the final `argv` without I/O.
 - `src/run/`: resolves executables, replaces via with a target, and runs a target beside its filter over an OS pipe when the target configures `output`.
 - `src/cli/`: parses via's own options, prints the usage page, `<name> --help`, `--dry-run`, and exit-2 refusals.
-- `scripts/check`: runs the lint and test checks, and the `canon.toml` rule checks.
-- `parity.toml`: configures [parity](https://github.com/whaaaley/parity), a tool that compares shared repository files against a template repository (a local checkout of [canon](https://github.com/whaaaley/canon) at `../canon`).
-- `parity.answers.toml`: records the explanations for each difference `parity check` finds between via and its template.
-- `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at the folder.
-- `canon.toml`: via's own architectural rules, checked by [canon](https://github.com/whaaaley/canon), a command-line tool that tests rules in `canon.toml` against the repository's files.
+- `scripts/check`: runs the lint and test checks, and the `.canon/` rule checks.
+- `.canon/`: via's own architectural rules, and script rules shared with sibling projects, checked by [canon](https://github.com/whaaaley/canon), a command-line tool that tests rules against the repository's files.
+- `examples/`: `via.toml` files to copy from, with the `jq` filters `examples/agents.toml` uses.
 - `REFERENCE.md`: the full `via.toml` format, flag mapping, target help, output filter, and every exit code and refusal.
 - `SKILL.md`: the rules an agent follows when calling via or editing `via.toml`.
 - `AGENTS.md` and `CLAUDE.md`: symlinks to this README, for coding agents that look for those filenames.
@@ -212,8 +210,8 @@ Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet ./...`.
 - `scripts/check test` runs `go test ./...`.
-  Every test builds its fixtures inside a temporary directory and runs without external binaries.
-- `scripts/check decisions` runs `canon check` on `canon.toml`.
+  Every test runs without external binaries and builds its fixtures inside a temporary directory, except the one that loads each file in `examples/`.
+- `scripts/check decisions` runs `canon check` on the rules in `.canon/`.
 
 ## Code style
 
