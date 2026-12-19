@@ -49,7 +49,7 @@ func TestArgv(t *testing.T) {
 		{"flags append in the order given", []string{"--out", "a", "--quiet"}, []string{"tool", "--base", "--output", "a", "--silent"}},
 		{"a repeated flag appends twice", []string{"--quiet", "--quiet"}, []string{"tool", "--base", "--silent", "--silent"}},
 		{"arguments after -- are appended unchanged", []string{"--quiet", "--", "--out", "x", "--"}, []string{"tool", "--base", "--silent", "--out", "x", "--"}},
-		{"a value that is -- is taken as the value", []string{"--out", "--"}, []string{"tool", "--base", "--output", "--"}},
+		{"a value that is -- leaves the flags open until the next --", []string{"--out", "--", "--quiet", "--", "x"}, []string{"tool", "--base", "--output", "--", "--silent", "x"}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -74,6 +74,15 @@ func TestArgvDoesNotAliasTheConfig(t *testing.T) {
 	}
 	if !reflect.DeepEqual(roomy.Flags["out"], []string{"--output", "{}"}) || !reflect.DeepEqual(spare, []string{"tool", "--base", "untouched", "untouched"}) {
 		t.Fatalf("Argv changed the config to %q, %q", spare, roomy.Flags["out"])
+	}
+
+	got, err := Argv(roomy, "tool", nil)
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0] = "changed"; spare[0] != "tool" {
+		t.Fatal("Argv returned the config's own argv when given no flags")
 	}
 }
 
