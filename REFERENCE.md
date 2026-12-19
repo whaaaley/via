@@ -42,7 +42,7 @@ flags.header = ["--header={}"]
 - A target name and a flag name are lowercase letters, digits and `-`, starting with a letter.
 - No target may map a flag named `help`, which `<name> --help` reserves.
 - Any other key, or a value of the wrong type, is a refusal.
-  A refusal prints a reason and a `next:` line on standard error (`stderr`) and exits 2 without running the target, as [Exit codes and refusals](#exit-codes-and-refusals) lists.
+  A refusal exits 2 without running the target, and prints a reason and a `next:` line on standard error (`stderr`) if it can be written, as [Exit codes and refusals](#exit-codes-and-refusals) lists.
 
 ## How flags map
 
@@ -149,7 +149,7 @@ Windows cannot replace a process, so there via runs the target as a child and ex
 
 Via writes every refusal to stderr, if stderr can be written, as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2.
 Via still exits 2 when stderr cannot be written, such as a pipe whose reading end is closed, but those lines are then lost.
-A line break inside either line is written as `\n` or `\r`, so a refusal is always two lines:
+A line break inside either line is written as `\n` or `\r`, so a refusal never prints more than two lines:
 
 - no `<name>`, or an unknown option before `<name>`: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;
 - `--config` with no path after it, or an empty one: `via: --config needs a path`;
