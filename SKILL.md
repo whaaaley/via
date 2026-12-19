@@ -27,5 +27,8 @@ Via treats any `flags.<flag>` array holding `{}` as a value flag, replacing ever
 Set optional `output` to a non-empty filter `argv` when a target's `stdout` needs normalizing, placing relative filter files beside `via.toml`
 Via pipes target `stdout` straight into the filter without a shell in the config folder (keeping the target in the caller's folder), leaves `stdin` and both `stderr`s unfiltered, resolves both executables before starting, and returns the target's non-zero status or the filter's when the target exited 0 (128 plus signal number on signals)
 
+Stop a running target by sending `SIGTERM` to via's own process
+A target without `output` replaces via, so it receives each signal itself, while via stays beside a filtered target, passes `SIGTERM` and `SIGHUP` on to the target, or to the filter once the target has exited, and exits only once the target and the filter have
+
 Read via's `stderr` when via exits 2 and follow the `next:` line printed below the `via:` or `usage:` reason line
 A `via:` or `usage:` line followed by a `next:` line on `stderr` means via refused to run; every other exit status, or an exit 2 without via's refusal lines, comes from the target or its output filter

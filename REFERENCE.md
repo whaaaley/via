@@ -89,6 +89,12 @@ The filter runs with its working directory set to the folder holding `via.toml`,
 - Via waits for both processes to exit before returning.
 - If the target exits non-zero or is ended by a signal, via exits with the target's status (`128` plus the signal number for a signal), regardless of the filter's status.
 - If the target exits 0 and the filter exits non-zero or is ended by a signal, via exits with the filter's status (`128` plus the signal number for a signal).
+- While either process runs, via stays running through `SIGINT`, `SIGTERM` and `SIGHUP`, leaving `SIGINT` or `SIGHUP` ignored when it was started ignoring that signal, as `nohup` does with `SIGHUP`.
+  Via passes `SIGTERM` and `SIGHUP` on to the target, but not `SIGINT`, because Ctrl-C in a terminal already sends `SIGINT` to the target.
+  Once the target has exited, via passes those two signals to the filter instead.
+  Via waits for both processes, so a target or filter that ignores the signal keeps via waiting.
+- A signal sent to via's whole process group also reaches the filter, and reaches the target twice when the signal is one via passes on.
+- If one of those signals arrives before the target starts, via does not start the target, nor the filter if it has not started yet, and exits with 128 plus the signal number.
 - With `--dry-run`, when a target sets `output`, via prints the target `argv` one argument per line, a line holding `|`, and the filter `argv` one argument per line.
 
 With `output`, two tools that stream different JSON event shapes (such as the coding-agent CLIs `agy` and `codex`) can pipe through `jq` to emit the same normalized lines:
@@ -126,11 +132,16 @@ output = ["jq", "-r", "select(.type == \"init\") | .conversation_id"]
 Via runs the resolved `argv` directly, with the target reading via's `stdin` and writing via's `stdout` and `stderr`, and exits with the target's exit status.
 See [Output filter](#output-filter) and [Exit codes and refusals](#exit-codes-and-refusals) for how `output` filters and signals affect the exit status.
 
+On Linux, macOS and other Unix systems, a target without `output` replaces via: the target keeps via's process id, and no via process stays behind it.
+A signal sent to that process reaches the target itself, and `SIGINT` or `SIGHUP` stays ignored when via was started ignoring that signal, as `nohup` does with `SIGHUP`.
+When a signal ends the target, the process ends by that signal, which a shell reports as 128 plus the signal number.
+Windows cannot replace a process, so there via runs the target as a child and exits with its status.
+
 ## Exit codes and refusals
 
 - `0`: `help`, `--help`, `<name> --help`, `--dry-run`, or a target (and filter, when set) that exited 0.
 - `2`: via refused to run (printing a reason line and `next:` line on `stderr`), or the target (or a failing filter after a zero target exit) itself exited 2.
-- Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process.
+- Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process (as a shell reports it when the target replaced via).
 
 Via writes every refusal to stderr as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2:
 

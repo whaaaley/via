@@ -36,7 +36,8 @@ EXIT STATUS
     2     via refused to run, printing why on stderr.
     other the target's exit status, or the filter's when the target
           exited 0 and the filter failed (including exit 2 from either
-          process); a signal exit is 128 plus the signal number.
+          process); a shell reports a target or filter ended by a
+          signal as 128 plus the signal number.
 
 FILES
     ./via.toml

@@ -37,7 +37,7 @@ claims = [
   { op = "not matches", pattern = "shell-command" },
 ]
 why = """
-via runs the resolved argv directly through os/exec, so no argument is split, expanded or quoted on the way to the target.
+via runs the resolved argv directly, without a shell, so no argument is split, expanded or quoted on the way to the target.
 """
 
 [[rule.rejected]]
@@ -105,7 +105,7 @@ title = "The target's exit status is via's exit status"
 paths = ["REFERENCE.md"]
 claims = [{ op = "contains", value = "exits with the target's exit status" }]
 why = """
-via is transparent to callers that branch on exit status, and a signal exit maps to 128 plus the signal number as a shell reports it.
+via is transparent to callers that branch on exit status, and a shell reports a target ended by a signal as 128 plus the signal number, whether the target replaced via or ran beside a filter.
 When a target sets an output filter, a failing filter's exit status is returned only when the target exited 0.
 """
 
@@ -234,4 +234,36 @@ claims = [
 why = """
 via runs once and exits, so collecting garbage once the heap grows a quarter past what is live keeps peak memory down at little cost in time.
 via resolves one command on one goroutine, so each processor past two only adds a garbage collection thread's memory.
+"""
+
+[[rule]]
+title = "A target without a filter replaces via"
+paths = ["src/run/run.go"]
+claims = [{ op = "contains", value = "syscall.Exec(" }]
+why = """
+via becomes the target, so each signal reaches the target once and no via process is left that could end first and orphan it.
+"""
+
+[[rule.rejected]]
+option = "Run every target as a child and pass each signal on"
+why = """
+A signal sent to the process group would reach the target twice, and a signal via could not catch would still orphan it.
+"""
+
+[[rule]]
+title = "via outlives its signals while a filtered target runs"
+paths = ["src/run/run.go"]
+claims = [
+  { op = "contains", value = "signal.Notify(" },
+  { op = "contains", value = "signal.Ignored(" },
+]
+why = """
+via must stay to choose between the target's and the filter's exit status, so it catches SIGINT, SIGTERM and SIGHUP and passes the last two to the target, or to the filter once the target has exited.
+Go keeps only SIGINT and SIGHUP ignored when a program is started ignoring them, so via leaves those two alone then, as nohup expects.
+"""
+
+[[rule.rejected]]
+option = "Pass SIGINT to a filtered target too"
+why = """
+A terminal sends SIGINT to the whole process group, so the target already has it and a second one makes many tools abort their cleanup.
 """

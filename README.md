@@ -126,7 +126,8 @@ EXIT STATUS
     2     via refused to run, printing why on stderr.
     other the target's exit status, or the filter's when the target
           exited 0 and the filter failed (including exit 2 from either
-          process); a signal exit is 128 plus the signal number.
+          process); a shell reports a target or filter ended by a
+          signal as 128 plus the signal number.
 
 FILES
     ./via.toml
@@ -161,7 +162,7 @@ The benchmarks exercise config discovery and decoding, flag resolution, dry-run 
 What keeps it fast:
 
 - **One decode.** `via.toml` is streamed into typed structs in one pass, with names checked by hand rather than by regular expressions.
-- **No shell.** The target starts directly through `os/exec`, so no shell process starts first.
+- **No shell.** The target starts directly, so no shell process starts first.
 - **A small runtime.** Via runs once and exits, so `main.go` triggers garbage collection sooner than Go's default and caps Go at two processors, since via resolves one command on one goroutine.
 
 ## Prior art
@@ -169,7 +170,7 @@ What keeps it fast:
 - **`find -exec`, `xargs -I {}`, GNU `parallel`, and `fd -x`**: Unix command builders use `{}` as the single-argument substitution token.
   Via uses `{}` in flag mappings for the same reason: each flag takes at most one unnamed value, and `{}` avoids shell `$` syntax while distinguishing value flags from boolean flags without a separate type field.
 - **`just`, `mise`, and `go-task`**: task runners wrap commands through shell recipes.
-  Via omits shell evaluation entirely and maps flags declaratively through a TOML table directly into `os/exec`.
+  Via omits shell evaluation entirely and maps flags declaratively through a TOML table directly into the command it runs.
 - **[TOML](https://toml.io/)**: holds `via.toml` for readable tables and arrays and strict decoding that refuses unknown keys.
 
 ## Project structure
@@ -179,7 +180,7 @@ The files a reader or contributor needs, from the program outward:
 - `main.go`: sets garbage collection and processor limits, reads the working directory, and passes arguments and streams to `src/cli`.
 - `src/config/`: locates `via.toml`, decodes `via.toml` strictly with `github.com/pelletier/go-toml/v2`, and validates every target and flag rule.
 - `src/resolve/`: turns a target, shared flags, and passthrough arguments into the final `argv` without I/O.
-- `src/run/`: resolves executables, runs a target directly, and wires an OS pipe when a target configures `output`.
+- `src/run/`: resolves executables, replaces via with a target, and runs a target beside its filter over an OS pipe when the target configures `output`.
 - `src/cli/`: parses via's own options, prints the usage page, `<name> --help`, `--dry-run`, and exit-2 refusals.
 - `scripts/check`: runs the lint and test checks, and the `canon.toml` rule checks.
 - `parity.toml`: configures [parity](https://github.com/whaaaley/parity), a tool that compares shared repository files against a template repository (a local checkout of [canon](https://github.com/whaaaley/canon) at `../canon`).

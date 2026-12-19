@@ -5,11 +5,14 @@ import (
 	"errors"
 	"io"
 	"os"
+	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
 	"testing"
+	"time"
 )
 
 func TestMain(m *testing.M) {
@@ -25,6 +28,25 @@ func TestMain(m *testing.M) {
 		select {}
 	case "pipe":
 		runPipeHelper()
+	case "pipe-signal":
+		os.Setenv("VIA_HELPER", "pipe")
+		code, err := Pipe([]string{os.Args[1], os.Args[2], os.Args[3]}, append([]string{os.Args[1]}, os.Args[4:]...), ".", os.Stdin, os.Stdout, os.Stderr)
+		if err != nil {
+			os.Stderr.WriteString(err.Error())
+			os.Exit(1)
+		}
+		os.Exit(code)
+	case "exec":
+		os.Setenv("VIA_HELPER", os.Args[2])
+		_, err := Exec([]string{os.Args[1], strconv.Itoa(os.Getpid())}, os.Stdin, os.Stdout, os.Stderr)
+		os.Stderr.WriteString(err.Error())
+		os.Exit(2)
+	case "ignored":
+		os.Stdout.WriteString(strconv.FormatBool(signal.Ignored(syscall.SIGINT) && signal.Ignored(syscall.SIGHUP)))
+		os.Exit(0)
+	case "pid":
+		os.Stdout.WriteString(strconv.FormatBool(os.Args[1] == strconv.Itoa(os.Getpid())))
+		os.Exit(7)
 	}
 	os.Exit(m.Run())
 }
@@ -41,6 +63,25 @@ func runPipeHelper() {
 		os.Stdout.WriteString("partial")
 		syscall.Kill(os.Getpid(), syscall.SIGTERM)
 		select {}
+	case "target-trap":
+		caught := make(chan os.Signal, 1)
+		signal.Notify(caught, syscall.SIGTERM, syscall.SIGHUP)
+		number, _ := strconv.Atoi(os.Args[2])
+		syscall.Kill(os.Getppid(), syscall.Signal(number))
+		os.Stdout.WriteString((<-caught).String())
+		os.Exit(7)
+	case "target-unsent":
+		number, _ := strconv.Atoi(os.Args[2])
+		caught := make(chan os.Signal, 1)
+		signal.Notify(caught, syscall.Signal(number))
+		syscall.Kill(os.Getppid(), syscall.Signal(number))
+		select {
+		case <-caught:
+			os.Stdout.WriteString("passed on")
+		case <-time.After(200 * time.Millisecond):
+			os.Stdout.WriteString("kept")
+		}
+		os.Exit(7)
 	case "target-touch":
 		os.WriteFile(os.Args[2], []byte("ran"), 0o644)
 		os.Exit(0)
@@ -83,6 +124,27 @@ func runPipeHelper() {
 		os.Stderr.WriteString(os.Args[3])
 		code, _ := strconv.Atoi(os.Args[2])
 		os.Exit(code)
+	case "filter-late":
+		// The target closes its output before via has waited for it, so the filter repeats the signal until via passes one on.
+		io.ReadAll(os.Stdin)
+		number, _ := strconv.Atoi(os.Args[2])
+		limit, _ := time.ParseDuration(os.Args[3])
+		caught := make(chan os.Signal, 1)
+		signal.Notify(caught, syscall.Signal(number))
+		for end := time.Now().Add(limit); time.Now().Before(end); {
+			syscall.Kill(os.Getppid(), syscall.Signal(number))
+			select {
+			case <-caught:
+				os.Stdout.WriteString("passed on")
+				os.Exit(9)
+			case <-time.After(20 * time.Millisecond):
+			}
+		}
+		os.Stdout.WriteString("kept")
+		os.Exit(9)
+	case "filter-stuck":
+		os.Stdout.WriteString("ready")
+		select {}
 	case "filter-touch":
 		os.WriteFile(os.Args[2], []byte("ran"), 0o644)
 		os.Exit(0)
@@ -377,6 +439,161 @@ func TestPipe(t *testing.T) {
 		}
 		if _, statErr := os.Stat(marker); !errors.Is(statErr, os.ErrNotExist) {
 			t.Fatalf("filter ran despite missing target executable")
+		}
+	})
+}
+
+func TestExec(t *testing.T) {
+	t.Run("replaces the process and keeps the target's exit status", func(t *testing.T) {
+		exe := helper(t, "exec", "0")
+
+		out, err := exec.Command(exe, exe, "pid").Output()
+
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() != 7 || string(out) != "true" {
+			t.Fatalf("Exec printed %q, %v; want true with exit 7", out, err)
+		}
+	})
+
+	t.Run("lets a signal end the process itself", func(t *testing.T) {
+		exe := helper(t, "exec", "0")
+
+		err := exec.Command(exe, exe, "signal").Run()
+
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) {
+			t.Fatalf("Exec = %v; want an end by SIGTERM", err)
+		}
+		if status := exit.Sys().(syscall.WaitStatus); !status.Signaled() || status.Signal() != syscall.SIGTERM {
+			t.Fatalf("Exec = %v; want an end by SIGTERM", err)
+		}
+	})
+
+	t.Run("keeps an ignored SIGINT and SIGHUP ignored", func(t *testing.T) {
+		exe := helper(t, "exec", "0")
+		signal.Ignore(syscall.SIGINT, syscall.SIGHUP)
+		defer signal.Reset(syscall.SIGINT, syscall.SIGHUP)
+
+		out, err := exec.Command(exe, exe, "ignored").Output()
+
+		if err != nil || string(out) != "true" {
+			t.Fatalf("Exec printed %q, %v; want true", out, err)
+		}
+	})
+
+	t.Run("returns a StartError when the executable is missing", func(t *testing.T) {
+		_, err := Exec([]string{"via-no-such-command"}, nil, nil, nil)
+
+		var start *StartError
+		if !errors.As(err, &start) || start.Executable != "via-no-such-command" {
+			t.Fatalf("Exec = %v; want a StartError naming via-no-such-command", err)
+		}
+	})
+}
+
+func TestPipeSignal(t *testing.T) {
+	reset := func() {
+		// A caught signal is reset to its default in a child, so the helper ignores none of them even when go test runs under nohup.
+		signal.Notify(make(chan os.Signal, 1), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	}
+	for _, tc := range []struct {
+		name, target string
+		signal       syscall.Signal
+		start        func()
+		want         string
+	}{
+		{"passes SIGTERM to the target", "target-trap", syscall.SIGTERM, reset, syscall.SIGTERM.String()},
+		{"passes SIGHUP to the target", "target-trap", syscall.SIGHUP, reset, syscall.SIGHUP.String()},
+		{"outlives SIGINT and keeps it from the target", "target-unsent", syscall.SIGINT, reset, "kept"},
+		{"leaves an ignored SIGHUP ignored", "target-unsent", syscall.SIGHUP, func() { signal.Ignore(syscall.SIGHUP) }, "kept"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			exe := helper(t, "pipe-signal", "0")
+			tc.start()
+			defer signal.Reset(syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+
+			out, err := exec.Command(exe, exe, tc.target, strconv.Itoa(int(tc.signal)), "filter", "0", "").Output()
+
+			var exit *exec.ExitError
+			if !errors.As(err, &exit) || exit.ExitCode() != 7 || string(out) != "filtered::"+tc.want {
+				t.Fatalf("Pipe printed %q, %v; want %q with exit 7", out, err, "filtered::"+tc.want)
+			}
+		})
+	}
+
+	for _, tc := range []struct {
+		name, limit, want string
+		signal            syscall.Signal
+	}{
+		{"passes SIGTERM to the filter once the target has exited", "10s", "passed on", syscall.SIGTERM},
+		{"passes SIGHUP to the filter once the target has exited", "10s", "passed on", syscall.SIGHUP},
+		{"keeps SIGINT from the filter once the target has exited", "300ms", "kept", syscall.SIGINT},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			exe := helper(t, "pipe-signal", "0")
+			reset()
+			defer signal.Reset(syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+
+			out, err := exec.Command(exe, exe, "target-touch", os.DevNull, "filter-late", strconv.Itoa(int(tc.signal)), tc.limit).Output()
+
+			var exit *exec.ExitError
+			if !errors.As(err, &exit) || exit.ExitCode() != 9 || string(out) != tc.want {
+				t.Fatalf("Pipe printed %q, %v; want %q with exit 9", out, err, tc.want)
+			}
+		})
+	}
+
+	t.Run("passes the signal to a filter started before it arrived", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		filter := exec.Command(exe, "filter-stuck")
+		input, err := filter.StdinPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		output, err := filter.StdoutPipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := filter.Start(); err != nil {
+			t.Fatal(err)
+		}
+		io.ReadFull(output, make([]byte, len("ready")))
+
+		code := abandon(syscall.SIGTERM, filter, input, nil)
+
+		if status := filter.ProcessState.Sys().(syscall.WaitStatus); code != 128+int(syscall.SIGTERM) || !status.Signaled() {
+			t.Fatalf("abandon = %d with the filter %v; want %d and a signalled filter", code, filter.ProcessState, 128+int(syscall.SIGTERM))
+		}
+	})
+
+	t.Run("catches no signal via was started ignoring", func(t *testing.T) {
+		signal.Ignore(syscall.SIGINT, syscall.SIGHUP)
+		defer signal.Reset(syscall.SIGINT, syscall.SIGHUP)
+
+		signals := catchSignals()
+		defer signal.Stop(signals)
+
+		if !signal.Ignored(syscall.SIGINT) || !signal.Ignored(syscall.SIGHUP) {
+			t.Fatal("catchSignals caught an ignored signal")
+		}
+	})
+
+	t.Run("starts neither process once a signal has arrived", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		dir := t.TempDir()
+		target, filter := filepath.Join(dir, "target"), filepath.Join(dir, "filter")
+		signals := make(chan os.Signal, 1)
+		signals <- syscall.SIGTERM
+
+		code, err := pipe([]string{exe, "target-touch", target}, []string{exe, "filter-touch", filter}, dir, strings.NewReader(""), io.Discard, io.Discard, signals)
+
+		if err != nil || code != 128+int(syscall.SIGTERM) {
+			t.Fatalf("pipe = %d, %v; want %d, nil", code, err, 128+int(syscall.SIGTERM))
+		}
+		for _, path := range []string{target, filter} {
+			if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("%s ran: %v", filepath.Base(path), err)
+			}
 		}
 	})
 }
