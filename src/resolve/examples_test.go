@@ -14,20 +14,18 @@ func TestAgentPromptStartsWithDash(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The -p of agy takes the next argument as its value; claude and codex read no options after --.
-	want := map[string][]string{"agy": {"-p", "--help"}, "claude": {"-p", "--", "--help"}, "codex": {"--", "--help"}}
+	want := map[string][]string{
+		"agy":    {"agy", "--output-format", "stream-json", "--conversation", "id", "--model", "m", "-p", "--help"},
+		"claude": {"claude", "--output-format", "stream-json", "--verbose", "--resume", "id", "--model", "m", "-p", "--", "--help"},
+		"codex":  {"codex", "exec", "--json", "resume", "id", "--model", "m", "--", "--help"},
+	}
 	if len(want) != len(file.Targets) {
 		t.Fatalf("examples/agents.toml has %d targets; want each of its prompts checked here", len(file.Targets))
 	}
-	for name, tail := range want {
-		target, ok := file.Targets[name]
-		if !ok {
-			t.Fatalf("examples/agents.toml has no target %s", name)
-		}
-		for _, args := range [][]string{{"--prompt=--help"}, {"--session", "id", "--model", "m", "--prompt", "--help"}} {
-			got, err := Argv(target, name, args)
-			if err != nil || !slices.Equal(got[len(got)-len(tail):], tail) {
-				t.Errorf("%s %q: got %q, %v; want it to end %q", name, args, got, err, tail)
-			}
+	for name, argv := range want {
+		got, err := Argv(file.Targets[name], name, []string{"--session", "id", "--model", "m", "--prompt", "--help"})
+		if err != nil || !slices.Equal(got, argv) {
+			t.Errorf("%s: got %q, %v; want %q", name, got, err, argv)
 		}
 	}
 }

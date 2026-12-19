@@ -120,6 +120,7 @@ output = ["jq", "--unbuffered", "-r", "-f", "codex.jq"]
 ```
 
 Both `agy.jq` and `codex.jq` sit beside `via.toml` and format each tool's event stream into matching `tool: <name>` lines.
+The `--` before the prompt of `codex` keeps a prompt that starts with a dash from being read as an option, and ends its options, so give `--prompt` after every other flag.
 Running `via agy --prompt "list files"` and `via codex --prompt "list files"` then prints the same `tool:` lines on `stdout`.
 
 A target can also use `output` to extract a single field from a structured stream, such as printing only the session identifier from an initial event:
