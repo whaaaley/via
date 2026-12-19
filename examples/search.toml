@@ -1,4 +1,6 @@
-# One flag set for two search tools, showing one shared flag that becomes several arguments.
+# One flag set for two search tools. via maps flags, not search patterns, and each tool reads a pattern in its own regular expression syntax.
+# Plain words, ., *, +, ?, | and [ ] mean the same in both, while \d, \b and similar escapes can differ.
+# rg also skips hidden files and files named in .gitignore, which grep searches.
 version = 1
 
 [target.rg]

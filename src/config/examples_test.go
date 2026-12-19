@@ -27,8 +27,9 @@ func TestExamplesLoad(t *testing.T) {
 					if i+1 == len(target.Output) {
 						t.Fatalf("target %s ends output with -f and no filter file", name)
 					}
-					if _, err := os.Stat(filepath.Join(dir, target.Output[i+1])); err != nil {
-						t.Fatalf("target %s names a missing filter file: %v", name, err)
+					info, err := os.Stat(filepath.Join(dir, target.Output[i+1]))
+					if err != nil || !info.Mode().IsRegular() {
+						t.Fatalf("target %s names filter file %s, which is missing or not a file: %v", name, target.Output[i+1], err)
 					}
 				}
 			}

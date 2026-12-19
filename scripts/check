@@ -4,7 +4,9 @@ cd "$(dirname "$0")/.."
 
 # Runs one of via's checks, named by the first argument.
 lint() {
-  [ -z "$(gofmt -l .)" ] || { gofmt -l .; exit 1; }
+  # An assignment keeps gofmt's exit status, so a formatter error stops the script here.
+  unformatted=$(gofmt -l .)
+  [ -z "$unformatted" ] || { echo "$unformatted"; exit 1; }
   go vet ./...
 }
 
