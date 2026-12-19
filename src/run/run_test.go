@@ -432,8 +432,13 @@ func TestPipe(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		start := time.Now()
+
 		_, err := Pipe([]string{target}, []string{exe, "filter-stuck"}, t.TempDir(), strings.NewReader(""), io.Discard, io.Discard)
 
+		if took := time.Since(start); took > 30*time.Second {
+			t.Fatalf("Pipe took %v; want it to end the filter rather than wait for it", took)
+		}
 		var startErr *StartError
 		if !errors.As(err, &startErr) || startErr.Executable != target {
 			t.Fatalf("Pipe error = %v; want StartError for %s", err, target)
