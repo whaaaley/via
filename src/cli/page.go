@@ -11,7 +11,9 @@ SYNOPSIS
 DESCRIPTION
     Via reads via.toml, finds the target called <name>, turns each
     flag into the arguments the target maps it to, appends every
-    argument after --, and runs the result directly, with no shell.
+    argument after the separator, and runs the result directly, with
+    no shell. The separator is the first -- that is not the value of
+    a flag.
     When the target sets output, via pipes the target's stdout
     through that filter command and writes the filter's stdout.
 

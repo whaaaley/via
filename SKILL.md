@@ -13,8 +13,8 @@ Run `via --dry-run <name> [flags...] [-- <arg>...]` before running a new target 
 Dry run prints the resolved target `argv` one argument per line, followed by `|` and the `output` filter `argv` when set, so a wrong mapping shows before the target runs
 An argument that holds a line break, starts with a double quote or is a lone `|` is printed as a double-quoted string, so read each line as one argument
 
-Place via's own options, `--config <path>` and `--dry-run`, before `<name>`, and place every positional argument after `--`
-Via reads every argument after `<name>` and before `--` as a long flag (`--flag`, `--flag value` or `--flag=value`) and refuses any bare word or short flag there
+Place via's own options, `--config <path>` and `--dry-run`, before `<name>`, and place every positional argument after the `--` separator
+The separator is the first `--` that is not the value of a flag; between `<name>` and it, via accepts only long flags and their values (`--flag`, `--flag value` or `--flag=value`) and refuses any other word or short flag
 
 Write project-local targets in `./via.toml` and user-wide targets in `$XDG_CONFIG_HOME/via/via.toml` (defaulting to `~/.config/via/via.toml`), passing `--config <path>` to override both
 `./via.toml` overrides the XDG config file, and via refuses to run when neither file exists
@@ -30,9 +30,10 @@ Via pipes the target's `stdout` into the filter without a shell, and filters nei
 The filter runs in the folder holding `via.toml`, while the target runs in the caller's folder
 Via finds both executables before starting either, then exits with the target's status, or with the filter's when the target exited 0; a signal counts as 128 plus its number
 
-Stop a running target by sending `SIGTERM` to via's own process
-A target without `output` replaces via, so it receives each signal itself, except on Windows, where via runs it as a child
+On Linux, macOS and other Unix systems, stop a running target by sending `SIGTERM` to via's own process
+A target without `output` replaces via, so it receives each signal itself
 A target with `output` runs beside via, which passes `SIGTERM` and `SIGHUP` to the target, or to the filter once the target has exited, and exits only after both the target and the filter have exited
+On Windows, via runs every target as a child and passes no signal to a target without `output`, so stop the target's own process there
 
 Read via's `stderr` when via exits 2 and follow the `next:` line printed below the `via:` or `usage:` reason line
 A `via:` or `usage:` line followed by a `next:` line on `stderr` means via refused to run; any other exit status, or an exit 2 without those lines, comes from the target, from its output filter, or from a signal that arrived before via started a target with `output`, which via then does not start, exiting 128 plus the signal's number

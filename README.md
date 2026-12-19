@@ -7,7 +7,7 @@
 </p>
 
 Via is a command-line tool that gives several commands one shared set of flags.
-It turns each shared flag into the arguments that command expects, adds everything given after `--` unchanged, then runs the command directly, without a shell.
+It turns each shared flag into the arguments that command expects, adds the arguments given after a `--` separator unchanged, then runs the command directly, without a shell.
 
 Different command-line tools spell the same option differently: `curl -o page.html` and `wget -O page.html` both write output to a file.
 Via reads a [TOML](https://toml.io/) configuration file named `via.toml`.
@@ -37,7 +37,9 @@ flags.out = ["--output-document={}"]
 flags.quiet = ["--quiet"]
 ```
 
-With that configuration, `curl` and `wget` accept the same command line, with `--` separating via's flags from positional arguments passed unchanged to the target:
+With that configuration, via accepts the same flags for `curl` and for `wget`.
+The first `--` that is not itself a flag's value is the separator: it ends the flags, and everything after it is passed to the target unchanged.
+That is where arguments that are not flags go, such as a URL:
 
 ```sh
 via curl --quiet --out page.html -- https://example.com
@@ -52,7 +54,7 @@ Via starts each target directly through the operating system rather than through
 
 ## Background
 
-A script, alias or coding-agent harness that drives several similar tools often needs one set of flags across all of them.
+A script or program that runs several similar tools, such as downloaders or coding agents, often needs one set of flags across all of them.
 The usual ways to get there each fall short:
 
 - **A shell alias** only puts fixed words in front, so it cannot turn `--out page.html` into `--output page.html` for `curl` and `--output-document=page.html` for `wget`.
@@ -81,7 +83,7 @@ Via is a single Go program.
 ## A first run
 
 1. Save the `curl` and `wget` example from the top of this page as `via.toml` in the current folder.
-2. Run `via --dry-run curl --quiet --out page.html -- https://example.com` to print the exact arguments via would run, one argument per line:
+2. Run `via --dry-run curl --quiet --out page.html -- https://example.com` to print the command via would run, one argument per line, without running it:
 
    ```
    curl
@@ -110,7 +112,9 @@ SYNOPSIS
 DESCRIPTION
     Via reads via.toml, finds the target called <name>, turns each
     flag into the arguments the target maps it to, appends every
-    argument after --, and runs the result directly, with no shell.
+    argument after the separator, and runs the result directly, with
+    no shell. The separator is the first -- that is not the value of
+    a flag.
     When the target sets output, via pipes the target's stdout
     through that filter command and writes the filter's stdout.
 
@@ -155,18 +159,19 @@ FILES
 Via finds `via.toml`, resolves the target's `argv` from the given flags, and runs it directly with no shell.
 
 - [The config file](REFERENCE.md#the-config-file) covers where via looks for `via.toml`, its keys, and name rules.
-- [How flags map](REFERENCE.md#how-flags-map) covers value and boolean flags, ordering, and `--` passthrough.
+- [How flags map](REFERENCE.md#how-flags-map) covers value and boolean flags, their order, and the arguments after the separator.
 - [Target help](REFERENCE.md#target-help) covers the `<name> --help` output format.
 - [Output filter](REFERENCE.md#output-filter) covers piping a target through a filter, and whose exit status via returns.
 - [Running the target](REFERENCE.md#running-the-target) and [Exit codes and refusals](REFERENCE.md#exit-codes-and-refusals) list every exit code and refusal message.
 
 ## Examples
 
-The [examples/](examples/) folder holds configurations to copy from, each usable in place with `--config`:
+The [examples/](examples/) folder holds configurations to copy from.
+Each one works in place with `--config` once the commands it names are installed:
 
 - [examples/http.toml](examples/http.toml) gives `curl` and `wget` one set of download flags.
 - [examples/search.toml](examples/search.toml) gives `rg` (ripgrep) and `grep` one set of search flags.
-- [examples/agents.toml](examples/agents.toml) gives the coding agents `agy`, `claude` and `codex` one set of flags, and uses a `jq` filter beside it to turn each agent's event stream into the same lines.
+- [examples/agents.toml](examples/agents.toml) gives the coding agents `agy`, `claude` and `codex` one set of flags, and uses filters for [jq](https://jqlang.org/), a separate tool that reads JSON, to turn the JSON events each agent prints into the same lines.
 
 ```sh
 via --config examples/search.toml rg --ignore-case -- argv src
@@ -185,7 +190,8 @@ go test ./src/cli -run '^$' -bench '^BenchmarkRun$' -benchmem -count=10
 
 The benchmarks cover finding and decoding the config, resolving flags, dry-run output and target help, each with one and with fifty targets.
 
-They replace the target with a stub, so measure a built `via` binary separately to compare startup costs.
+They never start a target, since a function that does nothing stands in for it.
+To compare startup costs, measure a built `via` binary separately.
 
 What keeps it fast:
 
@@ -247,13 +253,13 @@ These features were proposed and decided against:
 
 ## Common issues
 
-**`via: target <name> has no flag <arg>` on a positional argument.** Via reads every argument before `--` as a long flag.
-Place positional arguments after `--`, such as `via curl --quiet -- https://example.com`.
+**`via: target <name> has no flag <arg>` on a positional argument.** Before the `--` separator, via accepts only long flags and their values.
+Place any other argument after it, such as `via curl --quiet -- https://example.com`.
 
 **`via: <path> has version <v>, and via reads version 1`.** The `via.toml` file is missing `version = 1` or specifies another version.
 Set `version = 1` at the top of `via.toml`.
 
-**`go install github.com/whaaaley/via@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release.
+**`go install github.com/whaaaley/via@latest` installs a version behind the latest.** By default, `go install` asks Go's module proxy, a server that keeps copies of published versions, which can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/via@v0.1.2`, or try again later.
 
 ## License

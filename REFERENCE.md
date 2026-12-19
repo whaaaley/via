@@ -48,12 +48,13 @@ flags.header = ["--header={}"]
 
 - Via's own options, `--config <path>` and `--dry-run`, come before `<name>`.
 - Flags are optional; `via <name>` with no flags runs the target's base `argv` alone.
-- Every argument after `<name>` and before the first `--` is a long flag: `--flag`, `--flag value` or `--flag=value`.
+- The separator is the first `--` after `<name>` that is not the value of a flag.
+- Every argument between `<name>` and the separator is a long flag or its value: `--flag`, `--flag value` or `--flag=value`.
 - A value flag takes the next argument, or the text after `=`, as its value, even when that text is empty or starts with `-` (including `--`).
 - A boolean flag takes no value, so `--flag=value` on a boolean flag is a refusal.
 - Each flag appends its mapped arguments in the order the flags were given, so a flag given twice appends twice.
-- Every argument after the first `--` is a passthrough argument, appended unchanged after the mapped flags.
-- The final `argv` is the target's base `argv`, then each flag's mapped arguments, then every argument after the first `--`.
+- Every argument after the separator is a passthrough argument, appended unchanged after the mapped flags.
+- The final `argv` is the target's base `argv`, then each flag's mapped arguments, then every argument after the separator.
 
 ## Target help
 
@@ -156,7 +157,7 @@ A line break inside either line is written as `\n` or `\r`, so a refusal is alwa
 - a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target whose `argv` or `output` is empty or starts with an empty string, a flag with an empty mapping, or a target or flag name outside the allowed characters: `via: <config path>: <reason>` (or `via: <config path> has version <v>, and via reads version 1` for version mismatches);
 - an unknown target: `via: no target <name> in <config path>`;
 - a target that maps a flag named `help`: `via: <config path>: target <name> may not map a flag named help`;
-- a flag the target does not map, or a short flag or bare word before `--`: `via: target <name> has no flag <arg>`;
+- a flag the target does not map, or a short flag or bare word before the separator: `via: target <name> has no flag <arg>`;
 - a value flag with no value after the flag: `via: flag --<flag> needs a value`;
 - a value given to a boolean flag: `via: flag --<flag> takes no value`;
 - a target or filter executable not found on `PATH` or not runnable: `via: cannot run <executable>: <reason>`;
