@@ -114,7 +114,7 @@ output = ["jq", "--unbuffered", "-r", "-f", "agy.jq"]
 
 [target.codex]
 argv = ["codex", "exec", "--json"]
-flags.prompt = ["{}"]
+flags.prompt = ["--", "{}"]
 flags.model = ["--model", "{}"]
 output = ["jq", "--unbuffered", "-r", "-f", "codex.jq"]
 ```

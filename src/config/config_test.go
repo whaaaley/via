@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -133,6 +134,9 @@ func TestFind(t *testing.T) {
 				t.Skip("this Windows user may not create links")
 			}
 			t.Fatal(err)
+		}
+		if _, err := os.Lstat(local); errors.Is(err, fs.ErrNotExist) {
+			t.Skip("this system reports a link it did not make, as Wine does")
 		}
 		write(t, xdg, "via/via.toml", "version = 1\n")
 

@@ -1,4 +1,6 @@
 # One flag set for three coding agents, whose event streams the jq filters beside this file turn into the same lines.
+# A prompt may start with a dash: agy's -p takes the next argument whatever it is, though agy refuses one that is exactly a flag of its own.
+# claude and codex need -- before it, which ends their options, so give --prompt last.
 version = 1
 
 [target.agy]
@@ -15,13 +17,13 @@ output = ["jq", "--unbuffered", "-r", "-f", "claude.jq"]
 flags.model = ["--model", "{}"]
 flags.effort = ["--effort", "{}"]
 flags.session = ["--resume", "{}"]
-flags.prompt = ["-p", "{}"]
+flags.prompt = ["-p", "--", "{}"]
 
-# codex reads the session id, then the prompt, by position, so give --session before --prompt and --prompt last.
+# codex reads the session id, then the prompt, by position, so give --session before --prompt.
 [target.codex]
 argv = ["codex", "exec", "--json"]
 output = ["jq", "--unbuffered", "-n", "-r", "-f", "codex.jq"]
 flags.model = ["--model", "{}"]
 flags.effort = ["-c", "model_reasoning_effort=\"{}\""]
 flags.session = ["resume", "{}"]
-flags.prompt = ["{}"]
+flags.prompt = ["--", "{}"]

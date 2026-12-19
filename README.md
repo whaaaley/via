@@ -249,7 +249,7 @@ Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet ./...` for Linux, macOS and Windows.
 - `scripts/check test` runs `go test ./...`.
-  Every test runs without external binaries and builds its fixtures inside a temporary directory, except the one that loads each file in `examples/`.
+  Every test runs without external binaries and builds its fixtures inside a temporary directory, except those that load the files in `examples/`.
 - `scripts/check decisions` runs `canon check` on the rules in `.canon/`.
 
 ## Code style
