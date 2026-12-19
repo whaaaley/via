@@ -8,7 +8,8 @@ lint() {
   unformatted=$(gofmt -l .)
   [ -z "$unformatted" ] || { echo "$unformatted"; exit 1; }
   # Vet type-checks each system's files and tests, so a fault on one system fails lint on any machine.
-  for os in linux darwin windows; do GOOS=$os go vet ./...; done
+  # amd64 is fixed because Go has no build of some systems for every machine's own architecture, such as macOS on 386.
+  for os in linux darwin windows; do GOOS=$os GOARCH=amd64 go vet ./...; done
 }
 
 test() {
