@@ -354,32 +354,45 @@ func TestFailedWrites(t *testing.T) {
 	}
 }
 
-// A process rather than a writer, since the Go runtime dies of SIGPIPE only for a write to the real stdout.
+// A process rather than a writer, since the Go runtime dies of SIGPIPE only for a write to the real stdout or stderr.
 func TestClosedPipe(t *testing.T) {
 	// The parent's process id marks the child, so a marker left in the environment cannot end the test run itself.
-	if os.Getenv("VIA_CLOSED_PIPE") == strconv.Itoa(os.Getppid()) {
-		os.Exit(Run([]string{"help"}, Env{Stdout: os.Stdout, Stderr: os.Stderr}))
+	if pid, args, _ := strings.Cut(os.Getenv("VIA_CLOSED_PIPE"), " "); pid == strconv.Itoa(os.Getppid()) {
+		os.Exit(Run([]string{args}, Env{Stdout: os.Stdout, Stderr: os.Stderr}))
 	}
-	read, write, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
-	}
-	read.Close()
-	defer write.Close()
-	var stderr bytes.Buffer
-	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestClosedPipe$")
-	cmd.Env = append(os.Environ(), "VIA_CLOSED_PIPE="+strconv.Itoa(os.Getpid()))
-	cmd.Stdout, cmd.Stderr = write, &stderr
+	for _, tc := range []struct {
+		name, arg, stderr string
+		closeStderr       bool
+	}{
+		{"output", "help", "via: cannot write output: ", false},
+		{"refusal", "--bogus", "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			read, write, err := os.Pipe()
+			if err != nil {
+				t.Fatal(err)
+			}
+			read.Close()
+			defer write.Close()
+			var stderr bytes.Buffer
+			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestClosedPipe$")
+			cmd.Env = append(os.Environ(), "VIA_CLOSED_PIPE="+strconv.Itoa(os.Getpid())+" "+tc.arg)
+			cmd.Stdout, cmd.Stderr = write, &stderr
+			if tc.closeStderr {
+				cmd.Stdout, cmd.Stderr = nil, write
+			}
 
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
-	_ = cmd.Wait()
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			_ = cmd.Wait()
 
-	if code := cmd.ProcessState.ExitCode(); code != 2 || !strings.HasPrefix(stderr.String(), "via: cannot write output: ") {
-		t.Fatalf("got %v, stderr %q; want exit 2 naming the failed write", cmd.ProcessState, stderr.String())
+			if code := cmd.ProcessState.ExitCode(); code != 2 || !strings.HasPrefix(stderr.String(), tc.stderr) {
+				t.Fatalf("got %v, stderr %q; want exit 2 and stderr starting %q", cmd.ProcessState, stderr.String(), tc.stderr)
+			}
+		})
 	}
 }
 

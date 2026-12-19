@@ -148,6 +148,7 @@ Windows cannot replace a process, so there via runs the target as a child and ex
 - Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process (as a shell reports it when the target replaced via).
 
 Via writes every refusal to stderr as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2.
+Via still exits 2 when stderr is a pipe whose reading end is closed.
 A line break inside either line is written as `\n` or `\r`, so a refusal is always two lines:
 
 - no `<name>`, or an unknown option before `<name>`: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;

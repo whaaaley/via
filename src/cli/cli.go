@@ -145,12 +145,17 @@ func targetHelp(name, path string, target config.Target) string {
 	return b.String()
 }
 
-// print catches SIGPIPE while it writes, so a closed pipe fails the write and is refused rather than ending via.
-func print(env Env, text string) int {
+// write catches SIGPIPE while it writes, so a pipe whose reading end is closed fails the write rather than ending via.
+func write(w io.Writer, text string) error {
 	closed := make(chan os.Signal, 1)
 	signal.Notify(closed, syscall.SIGPIPE)
 	defer signal.Stop(closed)
-	if _, err := io.WriteString(env.Stdout, text); err != nil {
+	_, err := io.WriteString(w, text)
+	return err
+}
+
+func print(env Env, text string) int {
+	if err := write(env.Stdout, text); err != nil {
 		return refuse(env, "via: cannot write output: "+err.Error(), "free up space where stdout is written, or send stdout somewhere else, then run via again")
 	}
 	return 0
@@ -159,7 +164,8 @@ func print(env Env, text string) int {
 var oneLine = strings.NewReplacer("\n", `\n`, "\r", `\r`)
 
 // refuse keeps the reason and the next: line to one line each, whatever a name, path or argument in them holds.
+// A failed write is dropped, since no stream is left to report it on, and the exit code still says via refused.
 func refuse(env Env, reason, next string) int {
-	io.WriteString(env.Stderr, oneLine.Replace(reason)+"\nnext: "+oneLine.Replace(next)+"\n")
+	_ = write(env.Stderr, oneLine.Replace(reason)+"\nnext: "+oneLine.Replace(next)+"\n")
 	return 2
 }
