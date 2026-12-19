@@ -1,8 +1,13 @@
-version = 3
+version = 4
 ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
 uses = []
 
 [keys]
+
+[patterns.shell-command]
+regex = "exec\\.Command\\(\"(ba)?sh\""
+hits = ["exec.Command(\"sh\", \"-c\", line)", "exec.Command(\"bash\", \"-c\", line)"]
+misses = ["exec.Command(path, argv[1:]...)"]
 
 [[rule]]
 title = "via does not hardcode these target names"
@@ -29,7 +34,7 @@ The user widened the tool on 2026-12-12 from an agent harness launcher to a gene
 title = "via runs targets without a shell"
 paths = ["src/**/*.go", "!src/**/*_test.go"]
 claims = [
-  { op = "not matches", value = "exec\\.Command\\(\"(ba)?sh\"" },
+  { op = "not matches", pattern = "shell-command" },
 ]
 why = """
 via runs the resolved argv directly through os/exec, so no argument is split, expanded or quoted on the way to the target.
@@ -118,7 +123,10 @@ A project's via.toml overrides the user's global one, and --config overrides bot
 [[rule]]
 title = "Config refuses unknown keys with pelletier/go-toml/v2"
 paths = ["src/config/config.go"]
-claims = [{ op = "contains", value = "DisallowUnknownFields()" }]
+claims = [
+  { op = "contains", value = "\"github.com/pelletier/go-toml/v2\"" },
+  { op = "contains", value = "DisallowUnknownFields()" },
+]
 why = """
 src/config decodes via.toml with github.com/pelletier/go-toml/v2 in strict mode (DisallowUnknownFields) so a misspelled key fails instead of being ignored.
 """
@@ -212,4 +220,18 @@ src/config validates target and flag names with an ASCII character loop instead 
 option = "Match names with regexp.MustCompile"
 why = """
 Importing regexp pulls regexp/syntax and unicode tables into the binary and startup heap for an ASCII [a-z][a-z0-9-]* check a ten-line loop handles directly.
+"""
+
+[[rule]]
+title = "main.go runs via with a small heap and two processors"
+paths = ["main.go"]
+claims = [
+  { op = "contains", value = "debug.SetGCPercent(gcPercent)" },
+  { op = "contains", value = "const gcPercent = 25" },
+  { op = "contains", value = "runtime.GOMAXPROCS(procs)" },
+  { op = "contains", value = "const procs = 2" },
+]
+why = """
+via runs once and exits, so collecting garbage once the heap grows a quarter past what is live keeps peak memory down at little cost in time.
+via resolves one command on one goroutine, so each processor past two only adds a garbage collection thread's memory.
 """
