@@ -151,7 +151,7 @@ func print(env Env, text string) int {
 	signal.Notify(closed, syscall.SIGPIPE)
 	defer signal.Stop(closed)
 	if _, err := io.WriteString(env.Stdout, text); err != nil {
-		return refuse(env, "via: cannot write output: "+err.Error(), "check where stdout goes, then run via again")
+		return refuse(env, "via: cannot write output: "+err.Error(), "free up space where stdout is written, or send stdout somewhere else, then run via again")
 	}
 	return 0
 }

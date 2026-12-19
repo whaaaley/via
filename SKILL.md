@@ -4,7 +4,7 @@ description: "Runs a configured command through via, which maps shared long flag
 ---
 
 Read [REFERENCE.md](REFERENCE.md) for the `via.toml` schema, config lookup order, flag rules, output filter rules, and refusals before writing a target
-The reference is the contract, and via refuses any unknown key, bad name, empty `argv`, empty `output`, or empty `flags.<name>` mapping
+Via refuses any unknown key, bad name, empty `argv`, empty `output`, or empty `flags.<name>` mapping
 
 Run `via <name> --help` to inspect a target's config path, `argv`, optional `output`, and sorted flag mappings before calling or editing that target
 Target help prints every path and argument Go-quoted and exits 0 without running the target, while `--help` after `--` stays a passthrough argument and `--help` beside other flags is refused
@@ -25,11 +25,14 @@ Via runs the resolved `argv` directly without a shell, shared flag names let eve
 Write each value flag's `flags.<flag>` string array with `{}` where the value goes, and write each boolean flag's `flags.<flag>` string array without `{}`
 Via treats any `flags.<flag>` array holding `{}` as a value flag, replacing every `{}` with the given value even when empty or starting with `-`, and refuses `--flag=value` on a boolean flag
 
-Set optional `output` to a non-empty filter `argv` when a target's `stdout` needs normalizing, placing relative filter files beside `via.toml`
-Via pipes target `stdout` straight into the filter without a shell in the config folder (keeping the target in the caller's folder), leaves `stdin` and both `stderr`s unfiltered, resolves both executables before starting, and returns the target's non-zero status or the filter's when the target exited 0 (128 plus signal number on signals)
+Set the optional `output` to a filter command, as a non-empty `argv`, when a target's `stdout` has to be rewritten, such as to print the same lines as another target, and write a relative path to a filter's file from the folder holding `via.toml`
+Via pipes the target's `stdout` into the filter without a shell, and filters neither `stdin` nor either `stderr`
+The filter runs in the folder holding `via.toml`, while the target runs in the caller's folder
+Via finds both executables before starting either, then exits with the target's status, or with the filter's when the target exited 0; a signal counts as 128 plus its number
 
 Stop a running target by sending `SIGTERM` to via's own process
-A target without `output` replaces via, so it receives each signal itself, while via stays beside a filtered target, passes `SIGTERM` and `SIGHUP` on to the target, or to the filter once the target has exited, and exits only once the target and the filter have
+A target without `output` replaces via, so it receives each signal itself, except on Windows, where via runs it as a child
+A target with `output` runs beside via, which passes `SIGTERM` and `SIGHUP` to the target, or to the filter once the target has exited, and exits only after both the target and the filter have exited
 
 Read via's `stderr` when via exits 2 and follow the `next:` line printed below the `via:` or `usage:` reason line
-A `via:` or `usage:` line followed by a `next:` line on `stderr` means via refused to run; every other exit status, or an exit 2 without via's refusal lines, comes from the target or its output filter
+A `via:` or `usage:` line followed by a `next:` line on `stderr` means via refused to run; any other exit status, or an exit 2 without those lines, comes from the target, from its output filter, or from a signal that arrived before via started a target with `output`, which via then does not start, exiting 128 plus the signal's number

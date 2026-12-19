@@ -6,17 +6,22 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-Via is a command-line tool that translates flags from a shared flag interface into each configured command's own flags, then runs the command directly without a shell.
+Via is a command-line tool that gives several commands one shared set of flags.
+It turns each shared flag into the arguments that command expects, adds everything given after `--` unchanged, then runs the command directly, without a shell.
 
 Different command-line tools spell the same option differently: `curl -o page.html` and `wget -O page.html` both write output to a file.
 Via reads a [TOML](https://toml.io/) configuration file named `via.toml`.
 
 Each named entry in `via.toml` is a target.
-A target lists the command's base argument vector (`argv`: the executable followed by any fixed leading arguments) and maps each shared long flag (a flag starting with `--`) onto the arguments that target expects.
+A target's `argv` (argument vector) is the command to run, followed by any arguments it always gets.
+Its `flags` say which arguments each shared flag becomes.
+Shared flags are always long flags, which start with `--`.
 
-Each target can also declare an optional output filter command to turn the target's standard output into a shared line format.
+A target can also name an output filter: a command that reads the target's standard output, and not its error output, and rewrites it so that several targets print the same kind of lines.
 
-For example, this `via.toml` gives `curl` and `wget` the same `--out` and `--quiet` flags, using `{}` as the placeholder for a value flag's argument (such as `--out page.html`), while a mapping without `{}` is a boolean flag taking no argument (such as `--quiet`):
+For example, this `via.toml` gives `curl` and `wget` the same `--out` and `--quiet` flags.
+`--out` is a value flag: the value given to it, such as `page.html`, replaces `{}`.
+`--quiet` is a boolean flag: its mapping holds no `{}`, so it takes no value.
 
 ```toml
 version = 1
@@ -152,7 +157,7 @@ Via finds `via.toml`, resolves the target's `argv` from the given flags, and run
 - [The config file](REFERENCE.md#the-config-file) covers where via looks for `via.toml`, its keys, and name rules.
 - [How flags map](REFERENCE.md#how-flags-map) covers value and boolean flags, ordering, and `--` passthrough.
 - [Target help](REFERENCE.md#target-help) covers the `<name> --help` output format.
-- [Output filter](REFERENCE.md#output-filter) covers piping a target through a filter and which exit status wins.
+- [Output filter](REFERENCE.md#output-filter) covers piping a target through a filter, and whose exit status via returns.
 - [Running the target](REFERENCE.md#running-the-target) and [Exit codes and refusals](REFERENCE.md#exit-codes-and-refusals) list every exit code and refusal message.
 
 ## Examples
@@ -186,15 +191,16 @@ What keeps it fast:
 
 - **One decode.** `via.toml` is decoded into typed structs in one pass, and a second one checks the keys' case only when the file holds a capital letter, a backslash or a non-ASCII character. Names are checked by hand rather than by regular expressions.
 - **No shell.** The target starts directly, so no shell process starts first.
-- **A small runtime.** Via runs once and exits, so `main.go` triggers garbage collection sooner than Go's default and caps Go at two processors, since via resolves one command on one goroutine.
+- **A small runtime.** Via prepares one command and is then done, so `main.go` limits Go to two processors and has it free unused memory sooner than it does by default.
 
 ## Prior art
 
-- **`find -exec`, `xargs -I {}`, GNU `parallel`, and `fd -x`**: Unix command builders use `{}` as the single-argument substitution token.
-  Via uses `{}` in flag mappings for the same reason: each flag takes at most one unnamed value, and `{}` avoids shell `$` syntax while distinguishing value flags from boolean flags without a separate type field.
+- **`find -exec`, `xargs -I {}`, GNU `parallel`, and `fd -x`**: each of these Unix commands replaces `{}` with an argument.
+  Via uses `{}` the same way in a flag's mapping, since each flag takes at most one value.
+  A `{}` needs none of the shell's `$` syntax, and its presence alone tells via that the flag takes a value.
 - **`just`, `mise`, and `go-task`**: task runners wrap commands through shell recipes.
-  Via omits shell evaluation entirely and maps flags declaratively through a TOML table directly into the command it runs.
-- **[TOML](https://toml.io/)**: holds `via.toml` for readable tables and arrays and strict decoding that refuses unknown keys.
+  Via runs no shell: a table in `via.toml` says which arguments each flag becomes.
+- **[TOML](https://toml.io/)**: the format of `via.toml`, chosen for its readable tables and arrays, and because via can refuse any key it does not know.
 
 ## Project structure
 
@@ -209,7 +215,7 @@ examples/                     ready-to-copy via.toml files and their jq filters
 REFERENCE.md                  the full via.toml format and every refusal
 SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
-.canon/                       architecture rules, and script rules shared with sibling projects
+.canon/                       via's architecture rules, and its rules for scripts and workflows
 scripts/
   check                       runs the lint, test and rule checks
   ci/create-release.sh        publishes a GitHub release
