@@ -110,13 +110,17 @@ func signalCode(s os.Signal) int {
 	return 128 + int(s.(syscall.Signal))
 }
 
-// pass sends a signal to the first command still running, but never SIGINT, which a terminal sends to each command itself.
-func pass(s os.Signal, commands ...*exec.Cmd) {
+type process interface {
+	Signal(os.Signal) error
+}
+
+// pass sends a signal to the first process still running, but never SIGINT, which a terminal sends to each command itself.
+func pass(s os.Signal, processes ...process) {
 	if s == syscall.SIGINT {
 		return
 	}
-	for _, command := range commands {
-		if command.Process.Signal(s) == nil {
+	for _, p := range processes {
+		if p.Signal(s) == nil {
 			return
 		}
 	}
@@ -136,6 +140,10 @@ func startPassing(signals <-chan os.Signal, target *exec.Cmd) error {
 
 // waitPassing waits for the first command, passing each signal to it, or to the next command once it has been waited for.
 func waitPassing(signals <-chan os.Signal, commands ...*exec.Cmd) error {
+	processes := make([]process, len(commands))
+	for i, command := range commands {
+		processes[i] = command.Process
+	}
 	done := make(chan error, 1)
 	go func() { done <- commands[0].Wait() }()
 	for {
@@ -143,14 +151,14 @@ func waitPassing(signals <-chan os.Signal, commands ...*exec.Cmd) error {
 		case err := <-done:
 			return err
 		case s := <-signals:
-			pass(s, commands...)
+			pass(s, processes...)
 		}
 	}
 }
 
 // abandon ends a filter whose target will not start, since a signal arrived first, and returns that signal's exit status.
 func abandon(s os.Signal, filter *exec.Cmd, input io.Closer, signals <-chan os.Signal) int {
-	pass(s, filter)
+	pass(s, filter.Process)
 	input.Close()
 	_ = waitPassing(signals, filter)
 	return signalCode(s)

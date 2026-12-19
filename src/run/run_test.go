@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -61,22 +62,6 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// firstPassed sends via the signal and then SIGTERM, which via always passes on, and tells which of them came back first.
-// Signals arrive in the order sent, so SIGTERM coming first proves that via kept the other one.
-func firstPassed(caught <-chan os.Signal, sent syscall.Signal) string {
-	syscall.Kill(os.Getppid(), sent)
-	syscall.Kill(os.Getppid(), syscall.SIGTERM)
-	for s := range caught {
-		if s == sent {
-			return "passed on"
-		}
-		if s == syscall.SIGTERM {
-			return "kept"
-		}
-	}
-	return ""
-}
-
 func runPipeHelper() {
 	switch os.Args[1] {
 	case "target":
@@ -94,13 +79,21 @@ func runPipeHelper() {
 		signal.Notify(caught, syscall.SIGTERM, syscall.SIGHUP)
 		number, _ := strconv.Atoi(os.Args[2])
 		syscall.Kill(os.Getppid(), syscall.Signal(number))
-		os.Stdout.WriteString((<-caught).String())
+		// The SIGTERM that follows gets back here only if via outlived the signal before it.
+		syscall.Kill(os.Getppid(), syscall.SIGTERM)
+		for s := range caught {
+			if s == syscall.SIGTERM {
+				break
+			}
+		}
+		os.Stdout.WriteString("outlived")
 		os.Exit(7)
-	case "target-unsent":
+	case "target-caught":
+		caught := make(chan os.Signal, 1)
 		number, _ := strconv.Atoi(os.Args[2])
-		caught := make(chan os.Signal, 2)
-		signal.Notify(caught, syscall.Signal(number), syscall.SIGTERM)
-		os.Stdout.WriteString(firstPassed(caught, syscall.Signal(number)))
+		signal.Notify(caught, syscall.Signal(number))
+		syscall.Kill(os.Getppid(), syscall.Signal(number))
+		os.Stdout.WriteString((<-caught).String())
 		os.Exit(7)
 	case "target-touch":
 		os.WriteFile(os.Args[2], []byte("ran"), 0o644)
@@ -145,21 +138,20 @@ func runPipeHelper() {
 		code, _ := strconv.Atoi(os.Args[2])
 		os.Exit(code)
 	case "filter-late":
-		// The target closes its output before via has waited for it, so the filter repeats SIGHUP until via passes one on.
+		// The target closes its output before via has waited for it, so the filter repeats the signal until via passes one on.
 		io.ReadAll(os.Stdin)
 		number, _ := strconv.Atoi(os.Args[2])
-		caught := make(chan os.Signal, 8)
-		signal.Notify(caught, syscall.SIGHUP, syscall.SIGTERM, syscall.Signal(number))
-		for waiting := true; waiting; {
-			syscall.Kill(os.Getppid(), syscall.SIGHUP)
+		caught := make(chan os.Signal, 1)
+		signal.Notify(caught, syscall.Signal(number))
+		for {
+			syscall.Kill(os.Getppid(), syscall.Signal(number))
 			select {
 			case <-caught:
-				waiting = false
+				os.Stdout.WriteString("passed on")
+				os.Exit(9)
 			case <-time.After(20 * time.Millisecond):
 			}
 		}
-		os.Stdout.WriteString(firstPassed(caught, syscall.Signal(number)))
-		os.Exit(9)
 	case "filter-stuck":
 		os.Stdout.WriteString("ready")
 		// Go ends a program whose every goroutine is blocked, so a bare select would not stay stuck.
@@ -171,12 +163,15 @@ func runPipeHelper() {
 	os.Exit(1)
 }
 
-// command is ended after a minute, together with anything still holding its output, so a lost signal fails the test rather than hanging it.
+// command is ended after a minute, so a lost signal fails the test rather than hanging it.
 func command(t *testing.T, name string, args ...string) *exec.Cmd {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	t.Cleanup(cancel)
 	cmd := exec.CommandContext(ctx, name, args...)
+	// The helper starts processes of its own, so the whole group ends with it.
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	cmd.WaitDelay = time.Second
 	return cmd
 }
@@ -541,6 +536,45 @@ func TestExec(t *testing.T) {
 	})
 }
 
+// recorded stands in for a process, keeping each signal sent to it and refusing them all once it has ended.
+type recorded struct {
+	ended bool
+	got   []os.Signal
+}
+
+func (r *recorded) Signal(s os.Signal) error {
+	if r.ended {
+		return os.ErrProcessDone
+	}
+	r.got = append(r.got, s)
+	return nil
+}
+
+func TestPass(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		signal         os.Signal
+		ended          bool
+		target, filter []os.Signal
+	}{
+		{"SIGTERM goes to the target alone", syscall.SIGTERM, false, []os.Signal{syscall.SIGTERM}, nil},
+		{"SIGHUP goes to the target alone", syscall.SIGHUP, false, []os.Signal{syscall.SIGHUP}, nil},
+		{"SIGTERM goes to the filter once the target has ended", syscall.SIGTERM, true, nil, []os.Signal{syscall.SIGTERM}},
+		{"SIGINT goes to neither", syscall.SIGINT, false, nil, nil},
+		{"SIGINT goes to neither once the target has ended", syscall.SIGINT, true, nil, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			target, filter := &recorded{ended: tc.ended}, &recorded{}
+
+			pass(tc.signal, target, filter)
+
+			if !slices.Equal(target.got, tc.target) || !slices.Equal(filter.got, tc.filter) {
+				t.Fatalf("target got %v and filter got %v; want %v and %v", target.got, filter.got, tc.target, tc.filter)
+			}
+		})
+	}
+}
+
 func TestPipeSignal(t *testing.T) {
 	reset := func() {
 		// A caught signal is reset to its default in a child, so the helper ignores none of them even when go test runs under nohup.
@@ -552,10 +586,10 @@ func TestPipeSignal(t *testing.T) {
 		start        func()
 		want         string
 	}{
-		{"passes SIGTERM to the target", "target-trap", syscall.SIGTERM, reset, syscall.SIGTERM.String()},
-		{"passes SIGHUP to the target", "target-trap", syscall.SIGHUP, reset, syscall.SIGHUP.String()},
-		{"outlives SIGINT and keeps it from the target", "target-unsent", syscall.SIGINT, reset, "kept"},
-		{"leaves an ignored SIGHUP ignored", "target-unsent", syscall.SIGHUP, func() { signal.Ignore(syscall.SIGHUP) }, "kept"},
+		{"passes SIGTERM to the target", "target-caught", syscall.SIGTERM, reset, syscall.SIGTERM.String()},
+		{"passes SIGHUP to the target", "target-caught", syscall.SIGHUP, reset, syscall.SIGHUP.String()},
+		{"outlives SIGINT", "target-trap", syscall.SIGINT, reset, "outlived"},
+		{"outlives a SIGHUP it was started ignoring", "target-trap", syscall.SIGHUP, func() { signal.Ignore(syscall.SIGHUP) }, "outlived"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			exe := helper(t, "pipe-signal", "0")
@@ -577,7 +611,6 @@ func TestPipeSignal(t *testing.T) {
 	}{
 		{"passes SIGTERM to the filter once the target has exited", "passed on", syscall.SIGTERM},
 		{"passes SIGHUP to the filter once the target has exited", "passed on", syscall.SIGHUP},
-		{"keeps SIGINT from the filter once the target has exited", "kept", syscall.SIGINT},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			exe := helper(t, "pipe-signal", "0")
@@ -607,11 +640,13 @@ func TestPipeSignal(t *testing.T) {
 		if err := filter.Start(); err != nil {
 			t.Fatal(err)
 		}
-		io.ReadFull(output, make([]byte, len("ready")))
+		if _, err := io.ReadFull(output, make([]byte, len("ready"))); err != nil {
+			t.Fatal(err)
+		}
 
 		code := abandon(syscall.SIGTERM, filter, input, nil)
 
-		if status := filter.ProcessState.Sys().(syscall.WaitStatus); code != 128+int(syscall.SIGTERM) || !status.Signaled() {
+		if status := filter.ProcessState.Sys().(syscall.WaitStatus); code != 128+int(syscall.SIGTERM) || !status.Signaled() || status.Signal() != syscall.SIGTERM {
 			t.Fatalf("abandon = %d with the filter %v; want %d and a signalled filter", code, filter.ProcessState, 128+int(syscall.SIGTERM))
 		}
 	})
