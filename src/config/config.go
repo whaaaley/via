@@ -152,6 +152,9 @@ func checkTarget(target string, spec Target) error {
 	if !ValidName(target) {
 		return fmt.Errorf("target name %s must be "+NameRule, target)
 	}
+	if target == "help" {
+		return errors.New("no target may be named help, since via help prints the usage page")
+	}
 	if len(spec.Argv) == 0 || spec.Argv[0] == "" {
 		return fmt.Errorf("target %s needs a non-empty argv that starts with an executable", target)
 	}

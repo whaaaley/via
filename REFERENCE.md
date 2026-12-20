@@ -40,6 +40,7 @@ flags.header = ["--header={}"]
   A mapping holding `{}` in any element is a value flag; each `{}` is replaced with the value given.
   A mapping with no `{}` is a boolean flag.
 - A target name and a flag name are lowercase letters, digits and `-`, starting with a letter.
+- No target may be named `help`, which `via help` reserves.
 - No target may map a flag named `help`, which `<name> --help` reserves.
 - Any other key, or a value of the wrong type, is a refusal.
   A refusal exits 2 without running the target, and prints a reason and a `next:` line on standard error (`stderr`) if it can be written, as [Exit codes and refusals](#exit-codes-and-refusals) lists.
@@ -158,6 +159,7 @@ A line break inside either line is written as `\n` or `\r`, so a refusal never p
 - no config found: `via: no via.toml in the current folder or the XDG config folder`;
 - a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target whose `argv` or `output` is empty or starts with an empty string, a flag with an empty mapping, or a target or flag name outside the allowed characters: `via: <config path>: <reason>` (or `via: <config path> has version <v>, and via reads version 1` for version mismatches);
 - an unknown target: `via: no target <name> in <config path>`;
+- a target named `help`: `via: <config path>: no target may be named help, since via help prints the usage page`;
 - a target that maps a flag named `help`: `via: <config path>: target <name> may not map a flag named help`;
 - a flag the target does not map, or a short flag or bare word before the separator: `via: target <name> has no flag <arg>`;
 - a value flag with no value after the flag: `via: flag --<flag> needs a value`;
