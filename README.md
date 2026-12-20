@@ -19,9 +19,9 @@ Shared flags are always long flags, which start with `--`.
 
 A target can also name an output filter: a command that reads the target's standard output, and not its error output, and rewrites it so that several targets print the same kind of lines.
 
-For example, this `via.toml` gives `curl` and `wget` the same `--out` and `--quiet` flags.
+This `via.toml`, for example, gives `curl` and `wget` the same `--out` and `--quiet` flags.
 `--out` is a value flag: the value given to it, such as `page.html`, replaces `{}`.
-`--quiet` is a boolean flag: its mapping holds no `{}`, so it takes no value.
+`--quiet` is a boolean flag: with no `{}` in its mapping it takes no value.
 
 ```toml
 version = 1
