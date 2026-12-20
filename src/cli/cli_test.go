@@ -496,6 +496,28 @@ func TestRefusals(t *testing.T) {
 		refused(t, invoke(t, dir, nil, nil, "tool"), "via: "+path+": target tool may not map a flag named help")
 	})
 
+	t.Run("a target named help, in every form that reads the config", func(t *testing.T) {
+		dir := t.TempDir()
+		path := filepath.Join(dir, "via.toml")
+		if err := os.WriteFile(path, []byte("version = 1\n[target.help]\nargv = [\"tool\"]\n[target.tool]\nargv = [\"tool\"]\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		want := "via: " + path + ": no target may be named help, since via help prints the usage page\nnext: fix the config file, then run via again\n"
+		for _, args := range [][]string{{"tool"}, {"--dry-run", "help"}, {"--config", path, "help"}, {"help", "--help"}} {
+			got := invoke(t, dir, nil, nil, args...)
+			refused(t, got, "no target may be named help")
+			if got.stderr != want {
+				t.Errorf("%q: got stderr %q, want %q", args, got.stderr, want)
+			}
+		}
+		for _, arg := range []string{"help", "--help"} {
+			if got := invoke(t, dir, nil, nil, arg); got.code != 0 || got.stdout != page || got.stderr != "" {
+				t.Errorf("%s: got exit %d, stdout %q, stderr %q; want the usage page", arg, got.code, got.stdout, got.stderr)
+			}
+		}
+	})
+
 	t.Run("an unknown target", func(t *testing.T) {
 		refused(t, invoke(t, project(t), nil, nil, "other"), "via: no target other in")
 	})
