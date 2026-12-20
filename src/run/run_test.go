@@ -13,7 +13,6 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -362,9 +361,6 @@ func TestPipe(t *testing.T) {
 	})
 
 	t.Run("follows a symlink before the .. after it", func(t *testing.T) {
-		if runtime.GOOS == "windows" {
-			t.Skip("Windows itself drops a folder along with the .. after it")
-		}
 		exe := helper(t, "pipe", "0")
 		root := t.TempDir()
 		t.Chdir(root)
@@ -397,57 +393,28 @@ func TestPipe(t *testing.T) {
 		}
 	})
 
-	t.Run("returns the target exit status over the filter exit status", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
+	for _, tc := range []struct {
+		name           string
+		target, filter []string
+		code           int
+		stderr         string
+	}{
+		{"returns the target exit status over the filter exit status", []string{"target", "7", ""}, []string{"filter", "3", ""}, 7, ""},
+		{"returns 128 plus signal when the target is signaled", []string{"target-signal"}, []string{"filter", "0", ""}, 128 + int(syscall.SIGTERM), ""},
+		{"returns the filter exit status when the target exits 0 and the filter fails", []string{"target", "0", ""}, []string{"filter", "9", "parse error\n"}, 9, "parse error\n"},
+		{"returns 128 plus signal when the target exits 0 and the filter is signaled", []string{"target", "0", ""}, []string{"filter-signal"}, 128 + int(syscall.SIGTERM), ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			exe := helper(t, "pipe", "0")
+			var stderr bytes.Buffer
 
-		code, err := Pipe(
-			[]string{exe, "target", "7", ""},
-			[]string{exe, "filter", "3", ""},
-			t.TempDir(),
-			strings.NewReader(""),
-			io.Discard,
-			io.Discard,
-		)
+			code, err := Pipe(append([]string{exe}, tc.target...), append([]string{exe}, tc.filter...), t.TempDir(), strings.NewReader(""), io.Discard, &stderr)
 
-		if err != nil || code != 7 {
-			t.Fatalf("Pipe = %d, %v; want 7, nil", code, err)
-		}
-	})
-
-	t.Run("returns 128 plus signal when the target is signaled", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
-
-		code, err := Pipe(
-			[]string{exe, "target-signal"},
-			[]string{exe, "filter", "0", ""},
-			t.TempDir(),
-			strings.NewReader(""),
-			io.Discard,
-			io.Discard,
-		)
-
-		if err != nil || code != 128+int(syscall.SIGTERM) {
-			t.Fatalf("Pipe = %d, %v; want %d, nil", code, err, 128+int(syscall.SIGTERM))
-		}
-	})
-
-	t.Run("returns the filter exit status when the target exits 0 and the filter fails", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
-		var stderr bytes.Buffer
-
-		code, err := Pipe(
-			[]string{exe, "target", "0", ""},
-			[]string{exe, "filter", "9", "parse error\n"},
-			t.TempDir(),
-			strings.NewReader(""),
-			io.Discard,
-			&stderr,
-		)
-
-		if err != nil || code != 9 || stderr.String() != "parse error\n" {
-			t.Fatalf("Pipe = %d, %v, stderr %q; want 9, nil, parse error", code, err, stderr.String())
-		}
-	})
+			if err != nil || code != tc.code || stderr.String() != tc.stderr {
+				t.Fatalf("Pipe = %d, %v, stderr %q; want %d, nil, %q", code, err, stderr.String(), tc.code, tc.stderr)
+			}
+		})
+	}
 
 	t.Run("delivers a broken pipe to a writing target when the filter exits early", func(t *testing.T) {
 		exe := helper(t, "pipe", "0")
@@ -464,23 +431,6 @@ func TestPipe(t *testing.T) {
 
 		if err != nil || (code != 128+int(syscall.SIGPIPE) && code != 42) || stderr.String() != "bad input\n" {
 			t.Fatalf("Pipe = %d, %v, stderr %q; want broken pipe exit (141 or 42) with stderr", code, err, stderr.String())
-		}
-	})
-
-	t.Run("returns 128 plus signal when the target exits 0 and the filter is signaled", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
-
-		code, err := Pipe(
-			[]string{exe, "target", "0", ""},
-			[]string{exe, "filter-signal"},
-			t.TempDir(),
-			strings.NewReader(""),
-			io.Discard,
-			io.Discard,
-		)
-
-		if err != nil || code != 128+int(syscall.SIGTERM) {
-			t.Fatalf("Pipe = %d, %v; want %d, nil", code, err, 128+int(syscall.SIGTERM))
 		}
 	})
 
