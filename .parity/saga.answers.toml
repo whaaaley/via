@@ -7,16 +7,32 @@ verdict = "project"
 behavior = "via's CI builds and tests a Go program"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".1e9bca9e38eb]]
-why = "via installs with go install from the tag, so no later job builds or attaches a file."
+[[files.".github/workflows/release.yaml".20bcc9e22fc5]]
+why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
-behavior = "via's releases carry no binaries"
-[files."scripts/ci/build-archive.sh"]
+behavior = "via's release carries no files"
 
-[[files."scripts/ci/build-archive.sh".file]]
-why = "via installs with go install, so no archive is built."
+[[files.".github/workflows/release.yaml".2db22cc981f6]]
+why = "The comment says why a release may not be cut short; saga sets the same, without the comment."
 verdict = "project"
-behavior = "via's releases carry no binaries"
+behavior = "via's workflow explains why a release runs to its end"
+
+[[files.".github/workflows/release.yaml".4ee3246e1c65]]
+why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
+verdict = "project"
+behavior = "via builds with the Go version its go.mod names"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".dff1949f8f71]]
+why = "saga runs validate-commit until Dustin approves motto there, and then takes this hook."
+verdict = "project"
+behavior = "via checks commits with motto"
+[files.".parity/_shared.toml"]
+
+[[files.".parity/_shared.toml".91f38f4e6f6f]]
+why = "saga keeps scripts/ci for build-archive.sh, where the Go projects have nothing left there."
+verdict = "project"
+behavior = "via has no scripts/ci"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".c10ed27fb5f7]]

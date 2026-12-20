@@ -236,7 +236,6 @@ results-size.svg              the lines-of-code chart above
 scripts/
   check                       runs the lint, test and rule checks
   loc.sh                      draws results-size.svg, the lines-of-code chart
-  ci/create-release.sh        publishes a GitHub release
 .github/workflows/            runs the checks, and releases main once they pass
 ```
 
@@ -274,6 +273,11 @@ Set `version = 1` at the top of `via.toml`.
 
 **`go install github.com/whaaaley/via@latest` installs a version behind the latest.** By default, `go install` asks Go's module proxy, a server that keeps copies of published versions, which can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/via@v0.2.0`, or try again later.
+
+## Releases
+
+Each push to `main` runs `.github/workflows/release.yaml`, which releases via with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass.
+cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
 
 ## License
 

@@ -12,21 +12,10 @@ verdict = "project"
 behavior = "via's CI runs via's own checks, on one platform"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".bc8252f462ef]]
-why = "via installs with go install from the tag, so no later job builds or attaches a file."
+[[files.".github/workflows/release.yaml".ef8322f06191]]
+why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
-behavior = "via's releases carry no binaries"
-[files."scripts/ci/create-release.sh"]
-
-[[files."scripts/ci/create-release.sh".160523f7f41d]]
-why = "Each repo counts its releases in its own series."
-verdict = "project"
-behavior = "via releases in the v0.2 series"
-
-[[files."scripts/ci/create-release.sh".4cfeead27f90]]
-why = "via publishes no benchmark chart to check."
-verdict = "project"
-behavior = "via releases without a chart check"
+behavior = "via's release carries no files"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".86390b9d2877]]
