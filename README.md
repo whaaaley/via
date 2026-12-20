@@ -231,8 +231,7 @@ SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
 .hooks/                       the maintainer's Git hooks, which need tools via does not ship
-parity.toml                   which files via keeps in step with its sibling projects
-parity.answers.toml           why each remaining difference from those projects stays
+.parity/                      which files via keeps in step with its sibling projects, and why each remaining difference stays
 results-size.svg              the lines-of-code chart above
 scripts/
   check                       runs the lint, test and rule checks

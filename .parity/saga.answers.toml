@@ -1,0 +1,25 @@
+[files]
+[files.".github/workflows/check.yaml"]
+
+[[files.".github/workflows/check.yaml".2809c3f30fb8]]
+why = "saga's CI sets up Rust and the window's libraries, where via's sets up Go."
+verdict = "project"
+behavior = "via's CI builds and tests a Go program"
+[files.".github/workflows/release.yaml"]
+
+[[files.".github/workflows/release.yaml".1e9bca9e38eb]]
+why = "via installs with go install from the tag, so no later job builds or attaches a file."
+verdict = "project"
+behavior = "via's releases carry no binaries"
+[files."scripts/ci/build-archive.sh"]
+
+[[files."scripts/ci/build-archive.sh".file]]
+why = "via installs with go install, so no archive is built."
+verdict = "project"
+behavior = "via's releases carry no binaries"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".c10ed27fb5f7]]
+why = "Line 3 names each repo's own code and the tools it is compared with."
+verdict = "project"
+behavior = "via's chart counts via's Go code alone"

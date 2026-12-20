@@ -1,0 +1,35 @@
+[files]
+[files.".github/workflows/check.yaml"]
+
+[[files.".github/workflows/check.yaml".8d10c93cf956]]
+why = "canon's extra checks cover its library packages, rules, chart and cgo builds on three platforms."
+verdict = "project"
+behavior = "via's CI runs via's own checks, on one platform"
+
+[[files.".github/workflows/check.yaml".bb96fac52b78]]
+why = "canon tests on three systems in a job of its own, where via tests in the one check job."
+verdict = "project"
+behavior = "via's CI runs via's own checks, on one platform"
+[files.".github/workflows/release.yaml"]
+
+[[files.".github/workflows/release.yaml".bc8252f462ef]]
+why = "via installs with go install from the tag, so no later job builds or attaches a file."
+verdict = "project"
+behavior = "via's releases carry no binaries"
+[files."scripts/ci/create-release.sh"]
+
+[[files."scripts/ci/create-release.sh".160523f7f41d]]
+why = "Each repo counts its releases in its own series."
+verdict = "project"
+behavior = "via releases in the v0.2 series"
+
+[[files."scripts/ci/create-release.sh".4cfeead27f90]]
+why = "via publishes no benchmark chart to check."
+verdict = "project"
+behavior = "via releases without a chart check"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".86390b9d2877]]
+why = "Line 3 names each repo's own code and the tools it is compared with."
+verdict = "project"
+behavior = "via's chart counts via's Go code alone"
