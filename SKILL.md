@@ -19,8 +19,8 @@ The separator is the first `--` that is not the value of a flag; between `<name>
 Write project-local targets in `./via.toml` and user-wide targets in `$XDG_CONFIG_HOME/via/via.toml` (defaulting to `~/.config/via/via.toml`), passing `--config <path>` to override both
 `./via.toml` overrides the XDG config file, and via refuses to run when neither file exists
 
-Start `via.toml` with `version = 1`, give each `[target.<name>]` a non-empty `argv` array and optional non-empty `flags.<flag>` arrays using `[a-z][a-z0-9-]*` names, reuse flag names across targets, and never map `help`
-Via runs the resolved `argv` directly without a shell, shared flag names let every target take the same command line, and `help` is reserved for `<name> --help`
+Start `via.toml` with `version = 1`, give each `[target.<name>]` a non-empty `argv` array and optional non-empty `flags.<flag>` arrays using `[a-z][a-z0-9-]*` names, reuse flag names across targets, and name neither a target nor a flag `help`
+Via runs the resolved `argv` directly without a shell, shared flag names let every target take the same command line, and `help` is reserved for `via help` and `<name> --help`
 
 Write each value flag's `flags.<flag>` string array with `{}` where the value goes, and write each boolean flag's `flags.<flag>` string array without `{}`
 Via treats any `flags.<flag>` array holding `{}` as a value flag, replacing every `{}` with the given value even when empty or starting with `-`, and refuses `--flag=value` on a boolean flag

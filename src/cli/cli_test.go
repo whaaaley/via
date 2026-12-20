@@ -460,6 +460,14 @@ func TestRefusals(t *testing.T) {
 		}
 	})
 
+	t.Run("help beside an option points at via help, since no target can have the name", func(t *testing.T) {
+		got := invoke(t, project(t), nil, nil, "--dry-run", "help")
+		refused(t, got, "via: no target help in ")
+		if want := "\nnext: run via help alone for the usage page, or use another target, since no target may be named help\n"; !strings.HasSuffix(got.stderr, want) {
+			t.Errorf("got stderr %q, want it to end %q", got.stderr, want)
+		}
+	})
+
 	t.Run("a line break in a name or flag stays inside its line", func(t *testing.T) {
 		refused(t, invoke(t, project(t), nil, nil, "a\nb"), `via: no target a\nb in `)
 		refused(t, invoke(t, project(t), nil, nil, "tool", "--c\r\nd"), `has no flag --c\r\nd`)

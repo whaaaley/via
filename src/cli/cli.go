@@ -71,6 +71,8 @@ func Run(args []string, env Env) int {
 		next := "add [target." + name + "] to " + path + " or use another target"
 		if !config.ValidName(name) {
 			next = "use another target, since a target name must be " + config.NameRule
+		} else if name == "help" {
+			next = "run via help alone for the usage page, or use another target, since no target may be named help"
 		}
 		return refuse(env, "via: no target "+name+" in "+path, next)
 	}
