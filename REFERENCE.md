@@ -117,7 +117,7 @@ output = ["jq", "--unbuffered", "-r", "-f", "agy.jq"]
 argv = ["codex", "exec", "--json"]
 flags.prompt = ["--", "{}"]
 flags.model = ["--model", "{}"]
-output = ["jq", "--unbuffered", "-r", "-f", "codex.jq"]
+output = ["jq", "--unbuffered", "-n", "-r", "-f", "codex.jq"]
 ```
 
 Both `agy.jq` and `codex.jq` sit beside `via.toml` and format each tool's event stream into matching `tool: <name>` lines.
@@ -130,7 +130,7 @@ A target can also use `output` to extract a single field from a structured strea
 [target.agy-session]
 argv = ["agy", "--output-format", "stream-json"]
 flags.prompt = ["-p", "{}"]
-output = ["jq", "-r", "select(.type == \"init\") | .conversation_id"]
+output = ["jq", "-r", "select(.event == \"init\") | .conversation_id"]
 ```
 
 ## Running the target
