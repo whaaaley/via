@@ -43,12 +43,6 @@ verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 notes = "saga has yet to add the github function the six Go projects share."
 
-[[files."scripts/check".3a04822d446a]]
-why = "saga builds Rust and via builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs via's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
-
 [[files."scripts/check".3c0521b0bdb0]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
@@ -56,6 +50,12 @@ behavior = "scripts/check runs via's own lint, test and rule checks"
 notes = "saga has yet to add the github function the six Go projects share."
 
 [[files."scripts/check".820a973d469b]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".8b7b74f9ed8c]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
