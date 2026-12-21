@@ -55,6 +55,9 @@ func TestMain(m *testing.M) {
 	case "ignored":
 		os.Stdout.WriteString(strconv.FormatBool(signal.Ignored(syscall.SIGINT) && signal.Ignored(syscall.SIGHUP)))
 		os.Exit(0)
+	case "name":
+		os.Stdout.WriteString(os.Args[0])
+		os.Exit(0)
 	case "pid":
 		os.Stdout.WriteString(strconv.FormatBool(os.Args[1] == strconv.Itoa(os.Getpid())))
 		os.Exit(7)
@@ -157,6 +160,10 @@ func runPipeHelper() {
 		os.Stdout.WriteString("ready")
 		// Go ends a program whose every goroutine is blocked, so a bare select would not stay stuck.
 		time.Sleep(time.Minute)
+	case "name":
+		input, _ := io.ReadAll(os.Stdin)
+		os.Stdout.WriteString(string(input) + os.Args[0] + ";")
+		os.Exit(0)
 	case "filter-touch":
 		os.WriteFile(os.Args[2], []byte("ran"), 0o644)
 		os.Exit(0)
@@ -198,6 +205,16 @@ func TestRun(t *testing.T) {
 
 		if err != nil || code != 0 || stdout.String() != "out:in:a b,c" || stderr.String() != "err" {
 			t.Fatalf("Run = %d, %v, stdout %q, stderr %q", code, err, stdout.String(), stderr.String())
+		}
+	})
+
+	t.Run("gives the target the name it was called by", func(t *testing.T) {
+		exe := helper(t, "name", "0")
+		t.Setenv("PATH", filepath.Dir(exe))
+		var stdout bytes.Buffer
+
+		if code, err := Run([]string{filepath.Base(exe)}, strings.NewReader(""), &stdout, io.Discard); err != nil || code != 0 || stdout.String() != filepath.Base(exe) {
+			t.Fatalf("Run = %d, %v, and the target saw %q", code, err, stdout.String())
 		}
 	})
 
@@ -259,6 +276,19 @@ func TestPipe(t *testing.T) {
 
 		if err != nil || code != 0 || stdout.String() != "filtered:f1:out:in:a b" || !strings.Contains(stderr.String(), "terr\n") || !strings.Contains(stderr.String(), "ferr\n") {
 			t.Fatalf("Pipe = %d, %v, stdout %q, stderr %q", code, err, stdout.String(), stderr.String())
+		}
+	})
+
+	t.Run("gives the target and filter the names they were called by", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		t.Setenv("PATH", filepath.Dir(exe))
+		name := filepath.Base(exe)
+		var stdout bytes.Buffer
+
+		code, err := Pipe([]string{name, "name"}, []string{name, "name"}, ".", strings.NewReader(""), &stdout, io.Discard)
+
+		if err != nil || code != 0 || stdout.String() != name+";"+name+";" {
+			t.Fatalf("Pipe = %d, %v, and the commands saw %q", code, err, stdout.String())
 		}
 	})
 
@@ -708,6 +738,20 @@ func TestPipeSignal(t *testing.T) {
 			if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
 				t.Fatalf("%s ran: %v", filepath.Base(path), err)
 			}
+		}
+	})
+
+	t.Run("never tries to start a filter once a signal has arrived", func(t *testing.T) {
+		exe := helper(t, "pipe", "0")
+		filter := filepath.Join(t.TempDir(), "filter")
+		if err := os.WriteFile(filter, []byte("not a program"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		signals := make(chan os.Signal, 1)
+		signals <- syscall.SIGTERM
+
+		if code, err := pipe([]string{exe, "target"}, []string{filter}, ".", strings.NewReader(""), io.Discard, io.Discard, signals); err != nil || code != 128+int(syscall.SIGTERM) {
+			t.Fatalf("pipe = %d, %v; want %d, nil before the filter's start fails", code, err, 128+int(syscall.SIGTERM))
 		}
 	})
 }
