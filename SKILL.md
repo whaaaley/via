@@ -36,4 +36,6 @@ A target with `output` runs beside via, which passes `SIGTERM` and `SIGHUP` to t
 On Windows, via runs every target as a child and passes no signal to a target without `output`, so stop the target's own process there
 
 Read via's `stderr` when via exits 2 and follow the `next:` line printed below the `via:` or `usage:` reason line
-A `via:` or `usage:` line followed by a `next:` line on `stderr` means via refused to run; any other exit status, or an exit 2 without those lines while `stderr` can be written, comes from the target, from its output filter, or from a signal that arrived before via started a target with `output`, which via then does not start, exiting 128 plus the signal's number
+A `via:` or `usage:` line followed by a `next:` line on `stderr` means via refused to run
+Any other exit status, or an exit 2 without those lines while `stderr` can be written, comes from the target or its output filter
+A signal that arrives before via starts a target with `output` stops via from starting it, and via exits 128 plus the signal's number

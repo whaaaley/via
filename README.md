@@ -10,8 +10,8 @@ Via is a command-line tool that gives several commands one shared set of flags.
 It turns each shared flag into the arguments that command expects, adds the arguments given after a `--` separator unchanged, then runs the command directly, without a shell.
 
 Different command-line tools spell the same option differently: `curl -o page.html` and `wget -O page.html` both write output to a file.
-Via reads a [TOML](https://toml.io/) configuration file named `via.toml`.
 
+Via reads a [TOML](https://toml.io/) configuration file named `via.toml`.
 Each named entry in `via.toml` is a target.
 A target's `argv` (argument vector) is the command to run, followed by any arguments it always gets.
 Its `flags` say which arguments each shared flag becomes.
@@ -171,7 +171,8 @@ Each one works in place with `--config` once the commands it names are installed
 
 - [examples/http.toml](examples/http.toml) gives `curl` and `wget` one set of download flags.
 - [examples/search.toml](examples/search.toml) gives `rg` (ripgrep) and `grep` one set of search flags.
-- [examples/agents.toml](examples/agents.toml) gives the coding agents `agy`, `claude` and `codex` one set of flags, and uses filters for [jq](https://jqlang.org/), a separate tool that reads JSON, to turn the JSON events each agent prints into the same lines.
+- [examples/agents.toml](examples/agents.toml) gives the coding agents `agy`, `claude` and `codex` one set of flags, and turns the JSON events each agent prints into the same lines.
+  Its filters use [jq](https://jqlang.org/), a separate tool that reads JSON.
 
 ```sh
 via --config examples/search.toml rg --ignore-case -- argv src
@@ -195,7 +196,8 @@ To compare startup costs, measure a built `via` binary separately.
 
 What keeps it fast:
 
-- **One decode.** `via.toml` is decoded into typed structs in one pass, and a second one checks the keys' case only when the file holds a capital letter, a backslash or a non-ASCII character. Names are checked by hand rather than by regular expressions.
+- **One decode.** `via.toml` is decoded into typed structs in one pass, and a second one checks the keys' case only when the file holds a capital letter, a backslash or a non-ASCII character.
+  Names are checked by hand rather than by regular expressions.
 - **No shell.** The target starts directly, so no shell process starts first.
 - **A small runtime.** Via prepares one command and is then done, so `main.go` limits Go to two processors and has it free unused memory sooner than it does by default.
 

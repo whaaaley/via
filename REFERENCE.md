@@ -88,7 +88,8 @@ Both the target's `stderr` and the filter's `stderr` go straight to via's `stder
 The filter runs with its working directory set to the folder holding `via.toml`, so `output` can name filter files beside `via.toml` by relative path instead of inlining filter programs in TOML.
 
 - Via resolves both executables before starting either process; if the filter executable cannot be found or started, via refuses with exit 2 without running the target.
-- If the target writes `stdout` the filter cannot parse, the filter's error messages reach via's `stderr` unfiltered; if the filter exits early, the operating system stops the target's next `stdout` write with a broken pipe because no process is reading the pipe anymore (typically ending the target with `SIGPIPE`).
+- If the target writes `stdout` the filter cannot parse, the filter's error messages reach via's `stderr` unfiltered.
+- If the filter exits early, no process reads the pipe anymore, so the target's next `stdout` write fails with a broken pipe, which usually ends the target with `SIGPIPE`.
 - Via waits for both processes to exit before returning.
 - If the target exits non-zero or is ended by a signal, via exits with the target's status (`128` plus the signal number for a signal), regardless of the filter's status.
 - If the target exits 0 and the filter exits non-zero or is ended by a signal, via exits with the filter's status (`128` plus the signal number for a signal).
