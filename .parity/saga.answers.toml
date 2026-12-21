@@ -15,6 +15,11 @@ notes = "saga's window libraries step is its own."
 why = "saga's CI sets up Rust and the window's libraries, where via's sets up Go."
 verdict = "project"
 behavior = "via's CI builds and tests a Go program"
+
+[[files.".github/workflows/check.yaml".df07acf7747a]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
