@@ -1,7 +1,7 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".5d7a5aaefe3a]]
+[[files.".github/workflows/check.yaml".850c308d8c6f]]
 why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
 verdict = "project"
 behavior = "via runs the newest motto and cadence"
@@ -12,13 +12,13 @@ verdict = "project"
 behavior = "which checks each project's CI runs"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".105ce78852e6]]
+[[files.".github/workflows/release.yaml".6eaab841621f]]
 why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
 verdict = "project"
 behavior = "via runs the newest motto and cadence"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".5ac57b51cec0]]
+[[files.".hooks/commit-msg".fac028c25acf]]
 why = "motto runs its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "via checks commits with the motto release it pins"
