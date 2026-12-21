@@ -44,9 +44,9 @@ try 0 "hi" "$task" filtered
 try 7 "hi" "$just" pipefail
 try 7 "hi" "$task" --exit-code pipefail
 # One command before another, where via refuses the key that would name it.
-printf 'version = 1\n\n[target.after]\nargv = ["echo", "after"]\ndeps = ["show"]\n' >deps.toml
+{ cat via.toml; printf '\n[target.after]\nargv = ["echo", "after"]\ndeps = ["show"]\n'; } >deps.toml
 try 2 "" ./via --config deps.toml after
-try 0 "after" ./via --config <(grep -v deps deps.toml) after
+[[ $(./via --config deps.toml after 2>&1) == *"unknown key target.after.deps"* ]] || { echo "via refused deps.toml for another reason"; bad=1; }
 try 0 "|after" "$just" after
 try 0 "|after" "$task" after
 # The file in a parent folder, with via's own config folder empty.
