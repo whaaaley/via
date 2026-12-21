@@ -96,23 +96,16 @@ func TestArgvRefusals(t *testing.T) {
 		}
 	})
 
-	t.Run("a short flag", func(t *testing.T) {
-		_, err := Argv(target, "tool", []string{"-q"})
+	for _, c := range []struct{ name, arg string }{{"a short flag", "-q"}, {"a bare word before --", "page"}} {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := Argv(target, "tool", []string{c.arg})
 
-		var refusal *UnknownFlagError
-		if !errors.As(err, &refusal) || refusal.Arg != "-q" {
-			t.Fatalf("error = %v; want UnknownFlagError for -q", err)
-		}
-	})
-
-	t.Run("a bare word before --", func(t *testing.T) {
-		_, err := Argv(target, "tool", []string{"page"})
-
-		var refusal *UnknownFlagError
-		if !errors.As(err, &refusal) || refusal.Arg != "page" {
-			t.Fatalf("error = %v; want UnknownFlagError for page", err)
-		}
-	})
+			var refusal *UnknownFlagError
+			if !errors.As(err, &refusal) || refusal.Arg != c.arg {
+				t.Fatalf("error = %v; want UnknownFlagError for %s", err, c.arg)
+			}
+		})
+	}
 
 	t.Run("a value flag at the end with no value", func(t *testing.T) {
 		_, err := Argv(target, "tool", []string{"--out"})

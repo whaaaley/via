@@ -477,14 +477,19 @@ func TestRefusals(t *testing.T) {
 		refused(t, invoke(t, t.TempDir(), map[string]string{"XDG_CONFIG_HOME": t.TempDir()}, nil, "tool"), "via: no via.toml")
 	})
 
-	t.Run("an invalid config", func(t *testing.T) {
-		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte("version = 2\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
+	for _, c := range []struct{ name, config, want string }{
+		{"an invalid config", "version = 2\n", "version 2"},
+		{"a target with an empty output", "version = 1\n[target.tool]\nargv = [\"tool\"]\noutput = []\n", "output"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(c.config), 0o644); err != nil {
+				t.Fatal(err)
+			}
 
-		refused(t, invoke(t, dir, nil, nil, "tool"), "version 2")
-	})
+			refused(t, invoke(t, dir, nil, nil, "tool"), c.want)
+		})
+	}
 
 	t.Run("a target mapping a flag named help", func(t *testing.T) {
 		dir := t.TempDir()
@@ -572,14 +577,5 @@ func TestRefusals(t *testing.T) {
 		if got.code != 2 || len(lines) != 2 || !strings.HasPrefix(lines[0], "via: cannot run missing-jq: ") || !strings.HasPrefix(lines[1], "next: install missing-jq or fix the command in ") {
 			t.Fatalf("got %#v", got)
 		}
-	})
-
-	t.Run("a target with an empty output", func(t *testing.T) {
-		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte("version = 1\n[target.tool]\nargv = [\"tool\"]\noutput = []\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		refused(t, invoke(t, dir, nil, nil, "tool"), "output")
 	})
 }
