@@ -17,15 +17,15 @@ verdict = "project"
 behavior = "which checks each project's CI runs"
 [files.".github/workflows/release.yaml"]
 
+[[files.".github/workflows/release.yaml".10e5c4cff6ac]]
+why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
+verdict = "project"
+behavior = "via's release carries no files"
+
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "via builds with the Go version its go.mod names"
-
-[[files.".github/workflows/release.yaml".7f4cfb1feac1]]
-why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
-verdict = "project"
-behavior = "via's release carries no files"
 [files.".gitignore"]
 
 [[files.".gitignore".84a86447e0b2]]
