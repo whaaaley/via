@@ -132,3 +132,10 @@ func TestArgvRefusals(t *testing.T) {
 		}
 	})
 }
+
+func TestArgvAllocatesOnlyItsArgv(t *testing.T) {
+	args := []string{"--quiet", "--out", "report.txt", "--", "input.txt"}
+	if allocs := testing.AllocsPerRun(100, func() { _, _ = Argv(target, "tool", args) }); allocs != 1 {
+		t.Errorf("Argv allocated %v times, want once for the argv, with room for every flag and the lone {} value appended as given", allocs)
+	}
+}
