@@ -4,6 +4,30 @@
 
 The full `via.toml` format and behavior.
 
+## Exit codes and refusals
+
+- `0`: `help`, `--help`, `<name> --help`, `--dry-run`, or a target (and filter, when set) that exited 0.
+- `2`: via refused to run (printing a reason line and `next:` line on `stderr` if it can be written), or the target (or a failing filter after a zero target exit) itself exited 2.
+- Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process (as a shell reports it when the target replaced via).
+
+Via writes every refusal to stderr, if stderr can be written, as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2.
+Via still exits 2 when stderr cannot be written, such as a pipe whose reading end is closed, but those lines are then lost.
+A line break inside either line is written as `\n` or `\r`, so a refusal never prints more than two lines:
+
+- no `<name>`, or an unknown option before `<name>`: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;
+- `--config` with no path after it, or an empty one: `via: --config needs a path`;
+- a current folder that cannot be found, such as a deleted one, when no `--config` is given: `via: cannot find the current folder: <reason>`;
+- no config found: `via: no via.toml in the current folder or the XDG config folder`;
+- a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target whose `argv` or `output` is empty or starts with an empty string, a flag with an empty mapping, or a target or flag name outside the allowed characters: `via: <config path>: <reason>` (or `via: <config path> has version <v>, and via reads version 1` for version mismatches);
+- an unknown target: `via: no target <name> in <config path>`;
+- a target named `help`: `via: <config path>: no target may be named help, since via help prints the usage page`;
+- a target that maps a flag named `help`: `via: <config path>: target <name> may not map a flag named help`;
+- a flag the target does not map, or a short flag or bare word before the separator: `via: target <name> has no flag <arg>`;
+- a value flag with no value after the flag: `via: flag --<flag> needs a value`;
+- a value given to a boolean flag: `via: flag --<flag> takes no value`;
+- a target or filter executable not found on `PATH` or not runnable: `via: cannot run <executable>: <reason>`;
+- the usage page, `--dry-run` output or target help that cannot be written to `stdout`: `via: cannot write output: <reason>`.
+
 ## The config file
 
 Via searches for `via.toml` in two places unless `--config <path>` names a file explicitly:
@@ -145,27 +169,3 @@ On Linux, macOS and other Unix systems, a target without `output` replaces via: 
 A signal sent to that process reaches the target itself, and `SIGINT` or `SIGHUP` stays ignored when via was started ignoring that signal, as `nohup` does with `SIGHUP`.
 When a signal ends the target, the process ends by that signal, which a shell reports as 128 plus the signal number.
 Windows cannot replace a process, so there via runs the target as a child and exits with its status.
-
-## Exit codes and refusals
-
-- `0`: `help`, `--help`, `<name> --help`, `--dry-run`, or a target (and filter, when set) that exited 0.
-- `2`: via refused to run (printing a reason line and `next:` line on `stderr` if it can be written), or the target (or a failing filter after a zero target exit) itself exited 2.
-- Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process (as a shell reports it when the target replaced via).
-
-Via writes every refusal to stderr, if stderr can be written, as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2.
-Via still exits 2 when stderr cannot be written, such as a pipe whose reading end is closed, but those lines are then lost.
-A line break inside either line is written as `\n` or `\r`, so a refusal never prints more than two lines:
-
-- no `<name>`, or an unknown option before `<name>`: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;
-- `--config` with no path after it, or an empty one: `via: --config needs a path`;
-- a current folder that cannot be found, such as a deleted one, when no `--config` is given: `via: cannot find the current folder: <reason>`;
-- no config found: `via: no via.toml in the current folder or the XDG config folder`;
-- a config that cannot be read, is not valid TOML, has `version` other than 1, an unknown key, a target whose `argv` or `output` is empty or starts with an empty string, a flag with an empty mapping, or a target or flag name outside the allowed characters: `via: <config path>: <reason>` (or `via: <config path> has version <v>, and via reads version 1` for version mismatches);
-- an unknown target: `via: no target <name> in <config path>`;
-- a target named `help`: `via: <config path>: no target may be named help, since via help prints the usage page`;
-- a target that maps a flag named `help`: `via: <config path>: target <name> may not map a flag named help`;
-- a flag the target does not map, or a short flag or bare word before the separator: `via: target <name> has no flag <arg>`;
-- a value flag with no value after the flag: `via: flag --<flag> needs a value`;
-- a value given to a boolean flag: `via: flag --<flag> takes no value`;
-- a target or filter executable not found on `PATH` or not runnable: `via: cannot run <executable>: <reason>`;
-- the usage page, `--dry-run` output or target help that cannot be written to `stdout`: `via: cannot write output: <reason>`.
