@@ -236,7 +236,8 @@ results-size.svg              the lines-of-code chart above
 scripts/
   check                       runs the lint, test and rule checks
   loc.sh                      draws results-size.svg, the lines-of-code chart
-.github/workflows/            runs the checks, and releases main once they pass
+.github/
+  workflows/                  runs the checks, and releases main once they pass
 ```
 
 [canon](https://github.com/whaaaley/canon) is a separate tool that tests the rules in `.canon/` against the files; `scripts/check decisions` runs it.
