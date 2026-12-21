@@ -252,6 +252,11 @@ Run each check from the repository's root:
   Every test runs without external binaries and builds its fixtures inside a temporary directory, except those that load the files in `examples/`.
 - `scripts/check decisions` runs `canon check` on the rules in `.canon/`.
 
+## Releases
+
+Each push to `main` runs `.github/workflows/release.yaml`, which releases via with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass.
+cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
+
 ## Code style
 
 Via is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which decodes `via.toml`.
@@ -274,11 +279,6 @@ Set `version = 1` at the top of `via.toml`.
 
 **`go install github.com/whaaaley/via@latest` installs a version behind the latest.** By default, `go install` asks Go's module proxy, a server that keeps copies of published versions, which can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/via@v0.2.0`, or try again later.
-
-## Releases
-
-Each push to `main` runs `.github/workflows/release.yaml`, which releases via with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass.
-cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
 
 ## License
 
