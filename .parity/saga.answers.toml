@@ -1,7 +1,11 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".2809c3f30fb8]]
+[[files.".github/workflows/check.yaml".7979a7d2d59a]]
+why = "Every project checks each commit since its newest release with motto in CI, and saga has yet to add the step; saga's window libraries step is its own."
+verdict = "align"
+
+[[files.".github/workflows/check.yaml".98eed16d3c26]]
 why = "saga's CI sets up Rust and the window's libraries, where via's sets up Go."
 verdict = "project"
 behavior = "via's CI builds and tests a Go program"
@@ -12,10 +16,19 @@ why = "saga is written in Rust and has no go.mod, so it sets up the newest Go fo
 verdict = "project"
 behavior = "via builds with the Go version its go.mod names"
 
+[[files.".github/workflows/release.yaml".5d6318ccdc05]]
+why = "The releases run cadence v0.1.2, the newest release, and saga still pins v0.1.1."
+verdict = "align"
+
 [[files.".github/workflows/release.yaml".7f4cfb1feac1]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "via's release carries no files"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".f75d7c6c97e9]]
+why = "The hooks run motto v0.1.2, the newest release, and saga still pins v0.1.0."
+verdict = "align"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".c10ed27fb5f7]]
