@@ -16,3 +16,29 @@ behavior = "via's CI runs via's own checks, on one platform"
 why = "parity alone keeps a post-commit that reruns its own check."
 verdict = "project"
 behavior = "via runs no post-commit hook"
+[files."scripts/check"]
+
+[[files."scripts/check".10e2d2ba58d3]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".47400acab4e1]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".68ffd649d3e7]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".d81d580d2be6]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".e40e7f78e12b]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"

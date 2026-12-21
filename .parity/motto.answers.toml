@@ -5,6 +5,12 @@
 why = "motto runs its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "via checks commits with the motto release it pins"
+[files."scripts/check"]
+
+[[files."scripts/check".3a24581b6f17]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".efc011006e1e]]

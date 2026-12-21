@@ -30,6 +30,42 @@ behavior = "via's release carries no files"
 [[files.".hooks/commit-msg".f75d7c6c97e9]]
 why = "The hooks run motto v0.1.2, the newest release, and saga still pins v0.1.0."
 verdict = "align"
+[files.".parity/_shared.toml"]
+
+[[files.".parity/_shared.toml".db352fb97249]]
+why = "The six Go projects compare scripts/check so their shared github function stays equal, and saga has yet to include it."
+verdict = "align"
+[files."scripts/check"]
+
+[[files."scripts/check".0b75a4a1faf3]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".3c0521b0bdb0]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".410eaca2d10b]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".820a973d469b]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".c9bd63df6dea]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".c10ed27fb5f7]]
