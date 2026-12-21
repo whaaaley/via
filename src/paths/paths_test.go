@@ -58,3 +58,17 @@ func TestWindowsPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestAbsRefusesAFolderThatIsGone(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows keeps the working folder from being removed")
+	}
+	gone := t.TempDir()
+	t.Chdir(gone)
+	if err := os.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := Abs("x"); err == nil {
+		t.Fatalf("got %q, want the missing working folder refused", got)
+	}
+}
