@@ -55,9 +55,6 @@ func TestMain(m *testing.M) {
 	case "ignored":
 		os.Stdout.WriteString(strconv.FormatBool(signal.Ignored(syscall.SIGINT) && signal.Ignored(syscall.SIGHUP)))
 		os.Exit(0)
-	case "name":
-		os.Stdout.WriteString(os.Args[0])
-		os.Exit(0)
 	case "pid":
 		os.Stdout.WriteString(strconv.FormatBool(os.Args[1] == strconv.Itoa(os.Getpid())))
 		os.Exit(7)
@@ -196,6 +193,18 @@ func helper(t *testing.T, mode string, code string) string {
 	return exe
 }
 
+// aliases links each name to exe in a folder that becomes the whole PATH, so a command called by that name sees it as argv[0].
+func aliases(t *testing.T, exe string, names ...string) {
+	t.Helper()
+	dir := t.TempDir()
+	for _, name := range names {
+		if err := os.Symlink(exe, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Setenv("PATH", dir)
+}
+
 func TestRun(t *testing.T) {
 	t.Run("passes stdin, stdout, stderr and arguments through", func(t *testing.T) {
 		exe := helper(t, "echo", "0")
@@ -209,11 +218,10 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("gives the target the name it was called by", func(t *testing.T) {
-		exe := helper(t, "name", "0")
-		t.Setenv("PATH", filepath.Dir(exe))
+		aliases(t, helper(t, "pipe", "0"), "via-target")
 		var stdout bytes.Buffer
 
-		if code, err := Run([]string{filepath.Base(exe)}, strings.NewReader(""), &stdout, io.Discard); err != nil || code != 0 || stdout.String() != filepath.Base(exe) {
+		if code, err := Run([]string{"via-target", "name"}, strings.NewReader(""), &stdout, io.Discard); err != nil || code != 0 || stdout.String() != "via-target;" {
 			t.Fatalf("Run = %d, %v, and the target saw %q", code, err, stdout.String())
 		}
 	})
@@ -280,14 +288,12 @@ func TestPipe(t *testing.T) {
 	})
 
 	t.Run("gives the target and filter the names they were called by", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
-		t.Setenv("PATH", filepath.Dir(exe))
-		name := filepath.Base(exe)
+		aliases(t, helper(t, "pipe", "0"), "via-target", "via-filter")
 		var stdout bytes.Buffer
 
-		code, err := Pipe([]string{name, "name"}, []string{name, "name"}, ".", strings.NewReader(""), &stdout, io.Discard)
+		code, err := Pipe([]string{"via-target", "name"}, []string{"via-filter", "name"}, ".", strings.NewReader(""), &stdout, io.Discard)
 
-		if err != nil || code != 0 || stdout.String() != name+";"+name+";" {
+		if err != nil || code != 0 || stdout.String() != "via-target;via-filter;" {
 			t.Fatalf("Pipe = %d, %v, and the commands saw %q", code, err, stdout.String())
 		}
 	})
