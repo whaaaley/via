@@ -1,30 +1,21 @@
 [files]
-[files.".gitattributes"]
-
-[[files.".gitattributes".file]]
-why = "The six Go projects keep line endings LF with .gitattributes, and saga has yet to add it."
-verdict = "align"
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".98eed16d3c26]]
+[[files.".github/workflows/check.yaml".4ee3246e1c65]]
 why = "saga's CI sets up Rust and the window's libraries, where via's sets up Go."
 verdict = "project"
 behavior = "via's CI builds and tests a Go program"
 
-[[files.".github/workflows/check.yaml".ae3077a1fc0f]]
-why = "Every project checks pushed commit messages with motto and its own GitHub page in CI, and saga has yet to add both steps."
-verdict = "align"
-notes = "saga's window libraries step is its own."
+[[files.".github/workflows/check.yaml".8203b8df84ce]]
+why = "saga's CI sets up Rust and the window's libraries, where via's sets up Go."
+verdict = "project"
+behavior = "via's CI builds and tests a Go program"
 
 [[files.".github/workflows/check.yaml".df07acf7747a]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
 [files.".github/workflows/release.yaml"]
-
-[[files.".github/workflows/release.yaml".12a54255ff91]]
-why = "Every project runs motto and cadence v0.1.3, and saga has yet to move its pins from v0.1.2."
-verdict = "align"
 
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
@@ -37,20 +28,10 @@ verdict = "project"
 behavior = "via's release carries no files"
 [files.".gitignore"]
 
-[[files.".gitignore".cb7726fe531a]]
+[[files.".gitignore".84a86447e0b2]]
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".hooks/commit-msg"]
-
-[[files.".hooks/commit-msg".112254ee1877]]
-why = "Every project runs motto and cadence v0.1.3, and saga has yet to move its pins from v0.1.2."
-verdict = "align"
-[files.".parity/_shared.toml"]
-
-[[files.".parity/_shared.toml".0ef51946c27e]]
-why = "The six Go projects compare scripts/**, docs/**, .gitattributes and .gitignore, and saga has yet to include them."
-verdict = "align"
 [files."docs/agent-interface.md"]
 
 [[files."docs/agent-interface.md".file]]
@@ -89,31 +70,47 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."scripts/check"]
 
-[[files."scripts/check".0b75a4a1faf3]]
+[[files."scripts/check".14610e0a5675]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
 
-[[files."scripts/check".19963d66adfd]]
+[[files."scripts/check".1602fa2539dd]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
 
-[[files."scripts/check".3c0521b0bdb0]]
+[[files."scripts/check".1952ced20055]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
 
-[[files."scripts/check".c9bd63df6dea]]
+[[files."scripts/check".44d75d4d79ae]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
 
-[[files."scripts/check".ef0064dcd0aa]]
+[[files."scripts/check".589d3aa8bef4]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".6cabd22e3ed4]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".7c3585a97d7b]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".848a841ec1c7]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".e7ef51f606d8]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
