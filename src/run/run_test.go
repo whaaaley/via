@@ -761,3 +761,28 @@ func TestPipeSignal(t *testing.T) {
 		}
 	})
 }
+
+func TestUnrunnableFile(t *testing.T) {
+	bad := filepath.Join(t.TempDir(), "bad")
+	if err := os.WriteFile(bad, []byte{0, 1, 2, 3}, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	exe := helper(t, "echo", "0")
+	starts := map[string]func() (int, error){
+		"Run":  func() (int, error) { return Run([]string{bad}, strings.NewReader(""), io.Discard, io.Discard) },
+		"Exec": func() (int, error) { return Exec([]string{bad}, strings.NewReader(""), io.Discard, io.Discard) },
+		"Pipe's filter": func() (int, error) {
+			return Pipe([]string{exe}, []string{bad}, ".", strings.NewReader(""), io.Discard, io.Discard)
+		},
+	}
+	for name, start := range starts {
+		t.Run(name+" refuses a file the system cannot run", func(t *testing.T) {
+			_, err := start()
+
+			var startErr *StartError
+			if !errors.As(err, &startErr) || startErr.Executable != bad || !errors.Is(err, syscall.ENOEXEC) {
+				t.Fatalf("err = %v, want a StartError for %s wrapping ENOEXEC", err, bad)
+			}
+		})
+	}
+}
