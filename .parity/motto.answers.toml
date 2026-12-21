@@ -1,21 +1,10 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".850c308d8c6f]]
-why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
-verdict = "project"
-behavior = "via runs the newest motto and cadence"
-
 [[files.".github/workflows/check.yaml".df07acf7747a]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
-[files.".github/workflows/release.yaml"]
-
-[[files.".github/workflows/release.yaml".6eaab841621f]]
-why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
-verdict = "project"
-behavior = "via runs the newest motto and cadence"
 [files.".hooks/commit-msg"]
 
 [[files.".hooks/commit-msg".fac028c25acf]]
