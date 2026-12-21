@@ -235,6 +235,7 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
 .hooks/                       the maintainer's Git hooks, which need tools via does not ship
 .parity/                      which files via keeps in step with its sibling projects, and why each remaining difference stays
+.gitattributes                checks every text file out with LF line endings, on every platform
 results-size.svg              the lines-of-code chart above
 scripts/
   check                       runs the lint, test and rule checks

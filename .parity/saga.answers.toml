@@ -1,4 +1,9 @@
 [files]
+[files.".gitattributes"]
+
+[[files.".gitattributes".file]]
+why = "The six Go projects keep line endings LF with .gitattributes, and saga has yet to add it."
+verdict = "align"
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".553da8a0020e]]
@@ -25,6 +30,12 @@ verdict = "align"
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "via's release carries no files"
+[files.".gitignore"]
+
+[[files.".gitignore".cb7726fe531a]]
+why = "Each project ignores the shared local files plus the folders only it makes."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/commit-msg"]
 
 [[files.".hooks/commit-msg".f75d7c6c97e9]]
@@ -32,8 +43,8 @@ why = "The hooks run motto v0.1.2, the newest release, and saga still pins v0.1.
 verdict = "align"
 [files.".parity/_shared.toml"]
 
-[[files.".parity/_shared.toml".db352fb97249]]
-why = "The six Go projects compare scripts/check so their shared github function stays equal, and saga has yet to include it."
+[[files.".parity/_shared.toml".49afd687fb25]]
+why = "The six Go projects compare scripts/**, .gitattributes and .gitignore, and saga has yet to include them."
 verdict = "align"
 [files."scripts/check"]
 
@@ -66,9 +77,57 @@ why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 notes = "saga has yet to add the github function the six Go projects share."
+[files."scripts/ci/build-archive.sh"]
+
+[[files."scripts/ci/build-archive.sh".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/align-icons.py"]
+
+[[files."scripts/dev/align-icons.py".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/capture"]
+
+[[files."scripts/dev/capture".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/preview"]
+
+[[files."scripts/dev/preview".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/preview-screens"]
+
+[[files."scripts/dev/preview-screens".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/preview-stress"]
+
+[[files."scripts/dev/preview-stress".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/sounds"]
+
+[[files."scripts/dev/sounds".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".c10ed27fb5f7]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
 behavior = "via's chart counts via's Go code alone"
+[files."scripts/screens"]
+
+[[files."scripts/screens".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"

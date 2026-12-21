@@ -10,12 +10,24 @@ behavior = "via's CI runs via's own checks"
 why = "Each repo's checks, history depth and timeout follow its own language and tests."
 verdict = "project"
 behavior = "via's CI runs via's own checks, on one platform"
+[files.".gitignore"]
+
+[[files.".gitignore".b26dfa28e500]]
+why = "Each project ignores the shared local files plus the folders only it makes."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/post-commit"]
 
 [[files.".hooks/post-commit".file]]
 why = "parity alone keeps a post-commit that reruns its own check."
 verdict = "project"
 behavior = "via runs no post-commit hook"
+[files."scripts/bench"]
+
+[[files."scripts/bench".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".10e2d2ba58d3]]
@@ -42,3 +54,15 @@ behavior = "scripts/check runs via's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
+[files."scripts/hooks/post-commit"]
+
+[[files."scripts/hooks/post-commit".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/issues"]
+
+[[files."scripts/issues".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
