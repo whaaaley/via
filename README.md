@@ -108,6 +108,7 @@ NAME
 SYNOPSIS
     via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...]
     via [--config <path>] [--dry-run] <name> --help
+    via --version
     via help
 
 DESCRIPTION
@@ -130,6 +131,10 @@ OPTIONS
         that holds a line break, starts with a double quote or is a
         lone | is printed as a double-quoted string.
 
+    --version, -v
+        Print the version via was built at, such as v0.3.5, or
+        (devel) for a build outside a release.
+
     help, --help
         Print this page.
 
@@ -137,8 +142,8 @@ OPTIONS
         Print the target's mapping instead of running the target.
 
 EXIT STATUS
-    0     help, <name> --help, --dry-run, or a target (and filter,
-          when set) that exited 0.
+    0     help, --version, <name> --help, --dry-run, or a target
+          (and filter, when set) that exited 0.
     2     via refused to run, printing why on stderr if stderr
           can be written. A target that exits 2, or a filter that
           does after its target exited 0, gives 2 as well.

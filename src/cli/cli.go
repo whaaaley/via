@@ -17,7 +17,7 @@ import (
 	"github.com/whaaaley/via/src/run"
 )
 
-const usage = "usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help"
+const usage = "usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via --version | via help"
 
 type Env struct {
 	Getwd  func() (string, error)
@@ -32,6 +32,9 @@ type Env struct {
 func Run(args []string, env Env) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		return print(env, page)
+	}
+	if len(args) == 1 && (args[0] == "--version" || args[0] == "-v") {
+		return print(env, "via "+version()+"\n")
 	}
 	path, dryRun := "", false
 	for len(args) > 0 && strings.HasPrefix(args[0], "-") {

@@ -118,6 +118,18 @@ func TestHelp(t *testing.T) {
 	}
 }
 
+func TestVersion(t *testing.T) {
+	for _, arg := range []string{"--version", "-v"} {
+		t.Run("prints the build's version for "+arg, func(t *testing.T) {
+			got := invoke(t, t.TempDir(), nil, nil, arg)
+
+			if got.code != 0 || got.stdout != "via (devel)\n" || got.stderr != "" {
+				t.Fatalf("exit %d, stdout %q, stderr %q", got.code, got.stdout, got.stderr)
+			}
+		})
+	}
+}
+
 func TestRunsTheTarget(t *testing.T) {
 	t.Run("runs the mapped argv with stdio and exit status passed through", func(t *testing.T) {
 		got := invoke(t, project(t), nil, nil, "tool", "--quiet", "--out", "a", "--", "x")

@@ -39,3 +39,6 @@ Read via's `stderr` when via exits 2 and follow the `next:` line printed below t
 A `via:` or `usage:` line followed by a `next:` line on `stderr` means via refused to run
 Any other exit status, or an exit 2 without those lines while `stderr` can be written, comes from the target or its output filter
 A signal that arrives before via starts a target with `output` stops via from starting it, and via exits 128 plus the signal's number
+
+Run `via --version` to see which release is installed, and `go install github.com/whaaaley/via@latest` when it is behind the newest tag
+A build outside a release prints `(devel)` or a pseudo-version, never a release tag

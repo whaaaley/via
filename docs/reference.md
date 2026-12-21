@@ -14,7 +14,7 @@ Via writes every refusal to stderr, if stderr can be written, as one reason line
 Via still exits 2 when stderr cannot be written, such as a pipe whose reading end is closed, but those lines are then lost.
 A line break inside either line is written as `\n` or `\r`, so a refusal never prints more than two lines:
 
-- no `<name>`, or an unknown option before `<name>`: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via help`;
+- no `<name>`, or an unknown option before `<name>`: `usage: via [--config <path>] [--dry-run] <name> [flags...] [-- <arg>...] | via --version | via help`;
 - `--config` with no path after it, or an empty one: `via: --config needs a path`;
 - a current folder that cannot be found, such as a deleted one, when no `--config` is given: `via: cannot find the current folder: <reason>`;
 - no config found: `via: no via.toml in the current folder or the XDG config folder`;
