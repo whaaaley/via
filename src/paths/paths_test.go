@@ -60,8 +60,8 @@ func TestWindowsPaths(t *testing.T) {
 }
 
 func TestAbsRefusesAFolderThatIsGone(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("Windows keeps the working folder from being removed")
+	if runtime.GOOS != "linux" {
+		t.Skip("Windows keeps the working folder from being removed, and macOS still names it afterwards")
 	}
 	gone := t.TempDir()
 	t.Chdir(gone)
