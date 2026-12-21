@@ -80,12 +80,12 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."docs/performance.md"]
 
-[[files."docs/performance.md".5f3c8db573ae]]
+[[files."docs/performance.md".03bac0386d73]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/performance.md".ea8747798fd6]]
+[[files."docs/performance.md".5f3c8db573ae]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
