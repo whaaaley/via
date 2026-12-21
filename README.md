@@ -8,6 +8,7 @@
 
 Via is a command-line tool that gives several commands one shared set of flags.
 It turns each shared flag into the arguments that command expects, adds the arguments given after a `--` separator unchanged, then runs the command directly, without a shell.
+Install it with `go install github.com/whaaaley/via@latest`; [Install](#install) lists the Go version it needs and where Go puts it.
 
 Different command-line tools spell the same option differently: `curl -o page.html` and `wget -O page.html` both write output to a file.
 
