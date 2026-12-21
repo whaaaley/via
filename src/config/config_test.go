@@ -195,6 +195,16 @@ flags.quiet = ["--silent"]
 		}
 	})
 
+	t.Run("a target and a flag may hold digits after their first letter", func(t *testing.T) {
+		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.ls2]\nargv = [\"ls\"]\nflags.ipv6 = [\"-6\"]\n")
+
+		got, err := Load(path)
+
+		if want := map[string][]string{"ipv6": {"-6"}}; err != nil || !reflect.DeepEqual(got.Targets["ls2"].Flags, want) {
+			t.Fatalf("Load = %#v, %v; want target ls2 with flag ipv6", got, err)
+		}
+	})
+
 	t.Run("a target with an output filter decodes output", func(t *testing.T) {
 		path := write(t, t.TempDir(), "via.toml", `version = 1
 

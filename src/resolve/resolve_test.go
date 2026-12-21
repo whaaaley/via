@@ -139,3 +139,9 @@ func TestArgvAllocatesOnlyItsArgv(t *testing.T) {
 		t.Errorf("Argv allocated %v times, want once for the argv, with room for every flag and the lone {} value appended as given", allocs)
 	}
 }
+
+func TestArgvResolvesAFlagHoldingADigit(t *testing.T) {
+	if got, err := Argv(config.Target{Argv: []string{"ls"}, Flags: map[string][]string{"ipv6": {"-6"}}}, "ls2", []string{"--ipv6"}); err != nil || !reflect.DeepEqual(got, []string{"ls", "-6"}) {
+		t.Fatalf("Argv = %q, %v; want ls -6", got, err)
+	}
+}
