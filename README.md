@@ -253,6 +253,7 @@ Run each check from the repository's root:
 - `scripts/check test` runs `go test ./...`.
   Every test runs without external binaries and builds its fixtures inside a temporary directory, except those that load the files in `examples/`.
 - `scripts/check decisions` runs `canon check` on the rules in `.canon/`.
+- `scripts/check github` checks the GitHub page with `gh`: a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
 ## Releases
 
