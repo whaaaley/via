@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$#" = 2 ] || { echo "usage: scripts/bench <just> <task>" >&2; exit 2; }
+just=$(realpath "$1")
+task=$(realpath "$2")
+cd "$(dirname "$0")/.."
+
+# Times via at its newest tag against the just and Task programs given, each running one grep, BENCH_RUNS times each (40 by default).
+# It writes results.json, results-time.svg and results-memory.svg, and needs GNU time, which macOS names gtime.
+# It refuses to start while the one-minute load is above 1.5, unless BENCH_ANY_LOAD=1 is set.
+load=$(uptime | sed 's/.*load averages*: *//; s/[, ].*//')
+if [ "${BENCH_ANY_LOAD:-}" != 1 ] && awk "BEGIN { exit !($load > 1.5) }"; then
+  echo "the load is $load, too busy to time anything: try again when it is at most 1.5" >&2
+  exit 1
+fi
+work=$(mktemp -d)
+trap 'git worktree remove --force "$work/src" 2>/dev/null; rm -rf "$work"' EXIT
+tag=$(git describe --tags --abbrev=0)
+git worktree add -q --detach "$work/src" "$tag"
+(cd "$work/src" && go build -o "$work/via" .)
+go build -o "$work/bench" ./bench
+cp bench/justfile bench/Taskfile.yml "$work"
+cp examples/search.toml "$work/via.toml"
+printf 'first line\nA Needle here\nlast line\n' >"$work/notes.txt"
+"$work/bench" "${BENCH_RUNS:-40}" "$load" "$(command -v gtime || echo /usr/bin/time)" "$work" \
+  "$work/via" "$tag" "$just" "$("$just" --version | sed 's/^just //')" "$task" "$("$task" --version)"

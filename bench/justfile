@@ -1,0 +1,7 @@
+# examples/search.toml's grep target, written for just.
+set positional-arguments
+
+[arg("context", long="context")]
+[arg("ignore_case", long="ignore-case", value="--ignore-case")]
+grep context="" ignore_case="" *args:
+    @shift 2; exec grep --recursive --line-number --extended-regexp --binary-files=without-match {{ ignore_case }} {{ if context == "" { "" } else { "--context=" + quote(context) } }} "$@"

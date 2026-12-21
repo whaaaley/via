@@ -81,6 +81,12 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."scripts/bench"]
+
+[[files."scripts/bench".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".14610e0a5675]]
@@ -171,7 +177,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".c10ed27fb5f7]]
+[[files."scripts/loc.sh".eb63ce61b96a]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
 behavior = "via's chart counts via's Go code alone"

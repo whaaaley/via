@@ -65,9 +65,21 @@ behavior = "what each project's long-form docs say"
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."scripts/bench"]
+
+[[files."scripts/bench".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".23b0d3dde2e4]]
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".eb2a0e1531c6]]
+why = "Line 3 names each repo's own code and the tools it is compared with."
+verdict = "project"
+behavior = "via's chart compares via with just and Task"

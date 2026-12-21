@@ -1,0 +1,5 @@
+# examples/search.toml's grep target, written for Task.
+version: "3"
+silent: true
+tasks:
+  grep: grep --recursive --line-number --extended-regexp --binary-files=without-match {{if .IGNORE_CASE}}--ignore-case{{end}} {{if .CONTEXT}}--context={{shellQuote .CONTEXT}}{{end}} {{.CLI_ARGS}}

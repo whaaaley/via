@@ -61,7 +61,8 @@ The usual ways to get there each fall short:
 - **A shell alias** only puts fixed words in front, so it cannot turn `--out page.html` into `--output page.html` for `curl` and `--output-document=page.html` for `wget`.
 - **A shell script** can translate flags, but every wrapped tool needs its own flag parser, quoting rules and `--` forwarding.
   Filtering output takes more pipeline plumbing to keep the target's exit status.
-- **A task runner** such as `just`, `mise` or `go-task` runs shell recipes, so each target still needs its own shell code.
+- **A task runner** such as `just`, `mise` or `go-task` runs shell recipes, so each target still turns its flags into arguments with shell code.
+  [Compared with other tools](#compared-with-other-tools) shows where `just` and `go-task` differ from via.
 
 Via replaces that per-tool shell code with data: one `via.toml` declares every target's base arguments, flag translations and optional output filter.
 
@@ -189,12 +190,45 @@ via --config examples/search.toml grep --ignore-case -- argv src
 
 [docs/benchmarks.md](docs/benchmarks.md) explains how to run via's Go benchmarks, and [docs/performance.md](docs/performance.md) explains each technique that keeps via fast.
 
+### Time
+
+<img src="results-time.svg" width="100%" alt="Time of via, just and Task to run one grep">
+
+Each tool turns the same two flags into arguments for `grep`, runs it on a three-line file and prints the same lines, 200 times in turn.
+Time is the wall time of one whole run, `grep` included.
+The median is 3.1 ms for via, 4.4 ms for just and 41.2 ms for Task, measured on a busy machine at a load of 20, so the gaps matter more than the exact figures.
+
+### Memory
+
+<img src="results-memory.svg" width="100%" alt="Peak memory of via, just and Task running one grep">
+
+Memory is the peak of one whole run.
+via and just need about the same, and Task needs several times more.
+
 ### Size
 
-<img src="results-size.svg" width="100%" alt="Lines of code of via">
+<img src="results-size.svg" width="100%" alt="Lines of code of via, just and Task">
 
-The chart counts via's own Go code, tests included, without blanks, comments or generated code.
+The chart counts the Go code of via and Task and the Rust code of just, tests included, without blanks, comments or generated code.
 `scripts/loc.sh` draws it again from the tracked files.
+
+## Compared with other tools
+
+[just](https://just.systems/) and [Task](https://taskfile.dev/) also give commands names and pass options to them.
+The table compares their defaults, each row tried with all three tools:
+
+| | via | just | Task |
+|---|---|---|---|
+| A named command is | a list of arguments | a shell recipe | shell commands |
+| A shared flag is given as | `--out page.html` | `--out page.html` | `OUT=page.html` |
+| An unknown flag or variable | refused | refused | ignored |
+| Arguments follow | the order the flags were given | the recipe's order | the task's order |
+| When the command exits 7 | exits 7 | exits 7 | exits 201, or 7 with `--exit-code` |
+| When it exits 7 before a filter | exits 7 | exits 0 unless the recipe's shell sets `pipefail` | exits 0 unless the file sets `pipefail` |
+| Looks for its file in parent folders | no | yes | yes |
+| Runs one command before another | no | yes | yes |
+
+Choose just or Task when a project's commands depend on each other or need shell code.
 
 ## Prior art
 
@@ -218,8 +252,9 @@ src/
 examples/                     ready-to-copy via.toml files and their jq filters
 docs/
   reference.md                the full via.toml format and every refusal
-  benchmarks.md               running the Go benchmarks
+  benchmarks.md               running the Go benchmarks and the comparison
   performance.md              what keeps via fast
+bench/                        the program scripts/bench times via, just and Task with, and their recipes
 SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
@@ -227,7 +262,11 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .parity/                      which files via keeps in step with its sibling projects, and why each remaining difference stays
 .gitattributes                checks every text file out with LF line endings, on every platform
 results-size.svg              the lines-of-code chart above
+results-time.svg              the time chart above
+results-memory.svg            the memory chart above
+results.json                  the figures behind the time and memory charts
 scripts/
+  bench                       times via against just and Task
   check                       runs the lint, test and rule checks
   loc.sh                      draws results-size.svg, the lines-of-code chart
 .github/
