@@ -139,6 +139,12 @@ behavior = "scripts/check runs via's own lint, test and rule checks"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/compared"]
+
+[[files."scripts/compared".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/dev/align-icons.py"]
 
 [[files."scripts/dev/align-icons.py".file]]
@@ -180,7 +186,7 @@ behavior = "which local files git leaves out, and which scripts the project runs
 [[files."scripts/loc.sh".eb63ce61b96a]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
-behavior = "via's chart counts via's Go code alone"
+behavior = "via's chart compares via with just and Task"
 [files."scripts/screens"]
 
 [[files."scripts/screens".file]]

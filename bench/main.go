@@ -51,7 +51,7 @@ func main() {
 	for i := range runs + 3 {
 		for _, r := range rows {
 			took := run(folder, r.command)
-			// A process started from here counts this program's own memory as its peak on Linux, so the much smaller GNU time starts the one measured.
+			// A process started from here counts this program's own memory in its peak on Linux, so the much smaller GNU time starts the one measured.
 			run(folder, append([]string{gnuTime, "-f", "%M", "-o", peak}, r.command...))
 			text, err := os.ReadFile(peak)
 			kib, bad := strconv.ParseFloat(strings.TrimSpace(string(text)), 64)
@@ -72,7 +72,7 @@ func main() {
 	}
 	write("results.json", string(text)+"\n")
 	write("results-time.svg", chart("Time to start one grep and finish, median", "ms", rows, func(r *row) spread { return r.Time }))
-	write("results-memory.svg", chart("Peak memory, median", "MiB", rows, func(r *row) spread { return r.Memory }))
+	write("results-memory.svg", chart("Peak memory of the largest process, median", "MiB", rows, func(r *row) spread { return r.Memory }))
 }
 
 // run gives the milliseconds the command took, and stops the benchmark unless it printed what grep finds.
@@ -90,7 +90,8 @@ func run(folder string, argv []string) float64 {
 
 func summary(values []float64) spread {
 	slices.Sort(values)
-	return spread{values[0], values[len(values)/2], values[len(values)-1]}
+	n := len(values)
+	return spread{values[0], (values[(n-1)/2] + values[n/2]) / 2, values[n-1]}
 }
 
 func chart(title, unit string, rows []*row, pick func(*row) spread) string {

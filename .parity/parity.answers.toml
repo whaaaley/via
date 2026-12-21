@@ -34,7 +34,7 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".1ecd567deb3e]]
+[[files."docs/benchmarks.md".285c8cd8f540]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -267,6 +267,12 @@ behavior = "scripts/check runs via's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
+[files."scripts/compared"]
+
+[[files."scripts/compared".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/hooks/post-commit"]
 
 [[files."scripts/hooks/post-commit".file]]

@@ -54,22 +54,27 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".46c3a04b8213]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/benchmarks.md".5539569db89c]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".e6e9e3030bbf]]
+[[files."docs/benchmarks.md".9fe8b7c859fd]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".de23fec580e9]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/benchmarks.md".fb5af9ef54ca]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".ff67b66463b4]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -308,9 +313,15 @@ behavior = "scripts/check runs via's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
+[files."scripts/compared"]
+
+[[files."scripts/compared".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".248a954387cf]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
-behavior = "via's chart counts via's Go code alone"
+behavior = "via's chart compares via with just and Task"

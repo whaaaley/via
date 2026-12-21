@@ -196,13 +196,13 @@ via --config examples/search.toml grep --ignore-case -- argv src
 
 Each tool turns the same two flags into arguments for `grep`, runs it on a three-line file and prints the same lines, 200 times in turn.
 Time is the wall time of one whole run, `grep` included.
-The median is 3.1 ms for via, 4.4 ms for just and 41.2 ms for Task, measured on a busy machine at a load of 20, so the gaps matter more than the exact figures.
+The median is 2.9 ms for via, 4.4 ms for just and 37.5 ms for Task, measured on a busy machine at a load of 13, so the gaps matter more than the exact figures.
 
 ### Memory
 
 <img src="results-memory.svg" width="100%" alt="Peak memory of via, just and Task running one grep">
 
-Memory is the peak of one whole run.
+Memory is the peak of the largest process in one run, `grep` included, not the sum of a tool and its children.
 via and just need about the same, and Task needs several times more.
 
 ### Size
@@ -215,7 +215,7 @@ The chart counts the Go code of via and Task and the Rust code of just, tests in
 ## Compared with other tools
 
 [just](https://just.systems/) and [Task](https://taskfile.dev/) also give commands names and pass options to them.
-The table compares their defaults, each row tried with all three tools:
+The table compares their defaults, and `scripts/compared` tries its rows on all three tools:
 
 | | via | just | Task |
 |---|---|---|---|
@@ -254,7 +254,7 @@ docs/
   reference.md                the full via.toml format and every refusal
   benchmarks.md               running the Go benchmarks and the comparison
   performance.md              what keeps via fast
-bench/                        the program scripts/bench times via, just and Task with, and their recipes
+bench/                        the program scripts/bench times three tools with, and the targets each one runs
 SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
@@ -267,6 +267,7 @@ results-memory.svg            the memory chart above
 results.json                  the figures behind the time and memory charts
 scripts/
   bench                       times via against just and Task
+  compared                    tries each row of the comparison table
   check                       runs the lint, test and rule checks
   loc.sh                      draws results-size.svg, the lines-of-code chart
 .github/

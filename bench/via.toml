@@ -1,0 +1,14 @@
+# The targets scripts/compared tries, written for via.
+version = 1
+
+[target.show]
+argv = ["printf", "%s\\n"]
+flags.out = ["--output", "{}"]
+flags.quiet = ["--silent"]
+
+[target.seven]
+argv = ["sh", "-c", "exit 7"]
+
+[target.filtered]
+argv = ["sh", "-c", "echo hi; exit 7"]
+output = ["cat"]
