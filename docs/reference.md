@@ -1,6 +1,8 @@
 # via reference
 
-The full `via.toml` format and behavior. [README.md](README.md) covers what via is, how to install it, and a first run.
+[Back to the README](../README.md)
+
+The full `via.toml` format and behavior.
 
 ## The config file
 

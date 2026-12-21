@@ -3,7 +3,7 @@ name: via
 description: "Runs a configured command through via, which maps shared long flags onto each target's own arguments from via.toml, inspects targets with --help, and pipes stdout through an optional per-target output filter. Use when calling a tool through via, inspecting a target's mapping, writing or editing via.toml targets or output filters, or reading why via refused to run."
 ---
 
-Read [REFERENCE.md](REFERENCE.md) for the `via.toml` schema, config lookup order, flag rules, output filter rules, and refusals before writing a target
+Read [docs/reference.md](docs/reference.md) for the `via.toml` schema, config lookup order, flag rules, output filter rules, and refusals before writing a target
 Via refuses any unknown key, bad name, empty `argv`, empty `output`, or empty `flags.<name>` mapping
 
 Run `via <name> --help` to inspect a target's config path, `argv`, optional `output`, and sorted flag mappings before calling or editing that target

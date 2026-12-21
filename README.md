@@ -159,11 +159,11 @@ FILES
 
 Via finds `via.toml`, resolves the target's `argv` from the given flags, and runs it directly with no shell.
 
-- [The config file](REFERENCE.md#the-config-file) covers where via looks for `via.toml`, its keys, and name rules.
-- [How flags map](REFERENCE.md#how-flags-map) covers value and boolean flags, their order, and the arguments after the separator.
-- [Target help](REFERENCE.md#target-help) covers the `<name> --help` output format.
-- [Output filter](REFERENCE.md#output-filter) covers piping a target through a filter, and whose exit status via returns.
-- [Running the target](REFERENCE.md#running-the-target) and [Exit codes and refusals](REFERENCE.md#exit-codes-and-refusals) list every exit code and refusal message.
+- [The config file](docs/reference.md#the-config-file) covers where via looks for `via.toml`, its keys, and name rules.
+- [How flags map](docs/reference.md#how-flags-map) covers value and boolean flags, their order, and the arguments after the separator.
+- [Target help](docs/reference.md#target-help) covers the `<name> --help` output format.
+- [Output filter](docs/reference.md#output-filter) covers piping a target through a filter, and whose exit status via returns.
+- [Running the target](docs/reference.md#running-the-target) and [Exit codes and refusals](docs/reference.md#exit-codes-and-refusals) list every exit code and refusal message.
 
 ## Examples
 
@@ -182,25 +182,7 @@ via --config examples/search.toml grep --ignore-case -- argv src
 
 ## Performance
 
-### Benchmark via
-
-Run the Go benchmarks from the repository root:
-
-```sh
-go test ./src/cli -run '^$' -bench '^BenchmarkRun$' -benchmem -count=10
-```
-
-The benchmarks cover finding and decoding the config, resolving flags, dry-run output and target help, each with one and with fifty targets.
-
-They never start a target, since a function that does nothing stands in for it.
-To compare startup costs, measure a built `via` binary separately.
-
-What keeps it fast:
-
-- **One decode.** `via.toml` is decoded into typed structs in one pass, and a second one checks the keys' case only when the file holds a capital letter, a backslash or a non-ASCII character.
-  Names are checked by hand rather than by regular expressions.
-- **No shell.** The target starts directly, so no shell process starts first.
-- **A small runtime.** Via prepares one command and is then done, so `main.go` limits Go to two processors and has it free unused memory sooner than it does by default.
+[docs/benchmarks.md](docs/benchmarks.md) explains how to run via's Go benchmarks, and [docs/performance.md](docs/performance.md) explains each technique that keeps via fast.
 
 ### Size
 
@@ -229,7 +211,10 @@ src/
   resolve/                    turns a target and shared flags into the final argv
   run/                        replaces via with the target, or runs it beside its filter
 examples/                     ready-to-copy via.toml files and their jq filters
-REFERENCE.md                  the full via.toml format and every refusal
+docs/
+  reference.md                the full via.toml format and every refusal
+  benchmarks.md               running the Go benchmarks
+  performance.md              what keeps via fast
 SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
