@@ -11,6 +11,10 @@ why = "saga's CI sets up Rust and the window's libraries, where via's sets up Go
 verdict = "project"
 behavior = "via's CI builds and tests a Go program"
 
+[[files.".github/workflows/check.yaml".999a7194fe98]]
+why = "Every project runs motto and cadence v0.2.15, and saga has yet to move its pins."
+verdict = "align"
+
 [[files.".github/workflows/check.yaml".df07acf7747a]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
@@ -22,6 +26,10 @@ why = "Only canon ships a binary for each platform, and only saga a Linux archiv
 verdict = "project"
 behavior = "via's release carries no files"
 
+[[files.".github/workflows/release.yaml".38f760a044bb]]
+why = "Every project runs motto and cadence v0.2.15, and saga has yet to move its pins."
+verdict = "align"
+
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
@@ -32,6 +40,11 @@ behavior = "via builds with the Go version its go.mod names"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".8af6436d9eb3]]
+why = "Every project runs motto and cadence v0.2.15, and saga has yet to move its pins."
+verdict = "align"
 [files."docs/agent-interface.md"]
 
 [[files."docs/agent-interface.md".file]]
