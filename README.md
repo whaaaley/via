@@ -268,7 +268,7 @@ results.json                  the figures behind the time and memory charts
 scripts/
   bench                       times via against just and Task
   compared                    tries each row of the comparison table
-  check                       runs the lint, test and rule checks
+  check                       runs the lint, test, rule and github checks
   loc.sh                      draws results-size.svg, the lines-of-code chart
 .github/
   workflows/                  runs the checks, and releases main once they pass
