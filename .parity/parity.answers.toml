@@ -17,7 +17,7 @@ verdict = "project"
 behavior = "which checks each project's CI runs"
 [files.".gitignore"]
 
-[[files.".gitignore".b26dfa28e500]]
+[[files.".gitignore".c413fb8c2a67]]
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
