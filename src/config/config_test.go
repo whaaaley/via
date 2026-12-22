@@ -79,16 +79,21 @@ func TestFind(t *testing.T) {
 		}
 	})
 
-	t.Run("XDG_CONFIG_HOME is read when the current folder has none", func(t *testing.T) {
-		dir, xdg := t.TempDir(), t.TempDir()
-		global := write(t, xdg, "via/via.toml", "version = 1\n")
+	for _, c := range []struct{ name, variable, path string }{
+		{"XDG_CONFIG_HOME is read when the current folder has none", "XDG_CONFIG_HOME", "via/via.toml"},
+		{"an unset XDG_CONFIG_HOME falls back to HOME/.config", "HOME", ".config/via/via.toml"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			dir, base := t.TempDir(), t.TempDir()
+			global := write(t, base, c.path, "version = 1\n")
 
-		got, err := Find(dir, env(map[string]string{"XDG_CONFIG_HOME": xdg}))
+			got, err := Find(dir, env(map[string]string{c.variable: base}))
 
-		if err != nil || got != global {
-			t.Fatalf("Find = %q, %v; want %q", got, err, global)
-		}
-	})
+			if err != nil || got != global {
+				t.Fatalf("Find = %q, %v; want %q", got, err, global)
+			}
+		})
+	}
 
 	t.Run("XDG_CONFIG_HOME wins over HOME/.config", func(t *testing.T) {
 		xdg, home := t.TempDir(), t.TempDir()
@@ -96,17 +101,6 @@ func TestFind(t *testing.T) {
 		write(t, home, ".config/via/via.toml", "version = 1\n")
 
 		got, err := Find(t.TempDir(), env(map[string]string{"XDG_CONFIG_HOME": xdg, "HOME": home}))
-
-		if err != nil || got != global {
-			t.Fatalf("Find = %q, %v; want %q", got, err, global)
-		}
-	})
-
-	t.Run("an unset XDG_CONFIG_HOME falls back to HOME/.config", func(t *testing.T) {
-		dir, home := t.TempDir(), t.TempDir()
-		global := write(t, home, ".config/via/via.toml", "version = 1\n")
-
-		got, err := Find(dir, env(map[string]string{"HOME": home}))
 
 		if err != nil || got != global {
 			t.Fatalf("Find = %q, %v; want %q", got, err, global)
