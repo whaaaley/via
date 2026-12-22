@@ -310,11 +310,6 @@ verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 [files."scripts/compared"]
 
-[[files."scripts/compared".1a579f4a7a20]]
-why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
-verdict = "project"
-behavior = "which rows of the README's comparison table scripts/compared tries"
-
 [[files."scripts/compared".3f82c39f1995]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
@@ -331,6 +326,11 @@ verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
 
 [[files."scripts/compared".9b4eb3741754]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".a6b41f6b040f]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"

@@ -23,6 +23,14 @@ try() {
   [ "$code: ${out//$'\n'/|}" = "$want" ] || { echo "$*: wanted $want, got $code: ${out//$'\n'/|}"; bad=1; }
 }
 
+# Expects via to refuse the arguments after the first with exit status 2 and the text $1 on stderr.
+refuse() {
+  local text=$1 code=0 out
+  shift
+  out=$("$work/via" "$@" 2>&1 >/dev/null) || code=$?
+  [[ $code = 2 && $out == *"$text"* ]] || { echo "via $*: wanted 2 and $text, got $code: $out"; bad=1; }
+}
+
 # A command that names a variable, which only a shell fills in.
 export ROW=filled
 try 0 '$ROW' ./via named
@@ -35,7 +43,7 @@ try 0 "--output|a b|--silent" "$task" show OUT="a b" QUIET=1
 try 0 "--silent|--output|x" ./via show --quiet --out x
 try 0 "--output|x|--silent" "$just" show --quiet --out x
 try 0 "--output|x|--silent" "$task" show QUIET=1 OUT=x
-try 2 "" ./via show --other x
+refuse "show has no flag --other" show --other x
 try 1 "" "$just" show --other x
 try 0 "--output|x" "$task" show OTHER=x OUT=x
 # A command that exits 7, alone and before a filter.
@@ -50,14 +58,13 @@ try 7 "hi" "$just" pipefail
 try 7 "hi" "$task" --exit-code pipefail
 # One command before another, where via refuses the key that would name it.
 { cat via.toml; printf '\n[target.after]\nargv = ["echo", "after"]\ndeps = ["show"]\n'; } >deps.toml
-try 2 "" ./via --config deps.toml after
-[[ $(./via --config deps.toml after 2>&1) == *"unknown key target.after.deps"* ]] || { echo "via refused deps.toml for another reason"; bad=1; }
+refuse "unknown key target.after.deps" --config deps.toml after
 try 0 "|after" "$just" after
 try 0 "|after" "$task" after
 # The file in a parent folder, with via's own config folder empty.
 cd below
 export XDG_CONFIG_HOME="$work/below"
-try 2 "" ../via seven
+refuse "no via.toml in the current folder or the XDG config folder" seven
 try 7 "" "$just" seven
 try 7 "" "$task" --exit-code seven
 exit "$bad"
