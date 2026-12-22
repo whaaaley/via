@@ -1,0 +1,159 @@
+[files]
+[files.".github/workflows/check.yaml"]
+
+[[files.".github/workflows/check.yaml".538650e7743a]]
+why = "Each project's CI runs its own checks and builds; via, canon, treescan and countersign test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
+[files."docs/benchmarks.md"]
+
+[[files."docs/benchmarks.md".37febd3f5c49]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".6c83c7b2a8b3]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".9e77a29ef3e5]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".a1ca0c2e0569]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".dcb99df2754b]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".eb17c202d53a]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/performance.md"]
+
+[[files."docs/performance.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/reference.md"]
+
+[[files."docs/reference.md".14dec888daab]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".43287a9e2999]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".5a68bf3a4bf0]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/reference.md".e54372b68b4f]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."scripts/bench"]
+
+[[files."scripts/bench".3e4a6be0d5bf]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
+[[files."scripts/bench".657d75ce1b52]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
+[[files."scripts/bench".7d77312be760]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
+[[files."scripts/bench".86c4fa93b906]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
+[[files."scripts/bench".bcfd75c406ec]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
+[[files."scripts/bench".e5360afd8c1e]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+[files."scripts/check"]
+
+[[files."scripts/check".21c2b7fdb935]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+[files."scripts/compared"]
+
+[[files."scripts/compared".420321c09363]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".5bf1f62a5a91]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".7bd3735e7a2d]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".81e7657867d4]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".838cbfaff1b8]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".8495df912df7]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".acb501faafc6]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".ad398469f2a9]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".ea94790489c6]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".ef10871794bb]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".eb2a0e1531c6]]
+why = "Line 3 names each repo's own code and the tools it is compared with."
+verdict = "project"
+behavior = "via's chart compares via with just and Task"
