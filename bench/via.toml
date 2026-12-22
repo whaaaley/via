@@ -6,6 +6,9 @@ argv = ["printf", "%s\\n"]
 flags.out = ["--output", "{}"]
 flags.quiet = ["--silent"]
 
+[target.named]
+argv = ["echo", "$ROW"]
+
 [target.seven]
 argv = ["sh", "-c", "exit 7"]
 

@@ -12,6 +12,9 @@ grep context="" ignore_case="" *args:
 show out="" quiet="":
     @printf '%s\n' {{ if out == "" { "" } else { "--output " + quote(out) } }} {{ quiet }}
 
+named:
+    @echo "$ROW"
+
 seven:
     @exit 7
 

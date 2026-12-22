@@ -23,6 +23,11 @@ try() {
   [ "$code: ${out//$'\n'/|}" = "$want" ] || { echo "$*: wanted $want, got $code: ${out//$'\n'/|}"; bad=1; }
 }
 
+# A command that names a variable, which only a shell fills in.
+export ROW=filled
+try 0 '$ROW' ./via named
+try 0 filled "$just" named
+try 0 filled "$task" named
 # A shared flag, an unknown one, and the order the arguments follow.
 try 0 "--output|a b|--silent" ./via show --out "a b" --quiet
 try 0 "--output|a b|--silent" "$just" show --out "a b" --quiet
