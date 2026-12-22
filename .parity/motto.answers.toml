@@ -7,7 +7,7 @@ verdict = "project"
 behavior = "which checks each project's CI runs"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".b9e04358dfa2]]
+[[files.".hooks/commit-msg".e1fb2fcdd3d8]]
 why = "motto runs its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "via checks commits with the motto release it pins"
