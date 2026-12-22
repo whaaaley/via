@@ -248,7 +248,7 @@ src/
   config/                     finds, decodes and validates via.toml
   paths/                      joins paths without losing a symlink before a ..
   resolve/                    turns a target and shared flags into the final argv
-  run/                        replaces via with the target, or runs it beside its filter
+  run/                        replaces via with the target, or runs it as a child on Windows or beside its filter
 examples/                     ready-to-copy via.toml files and their jq filters
 docs/
   reference.md                the full via.toml format and every refusal
