@@ -83,17 +83,12 @@ verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 [files."scripts/compared"]
 
-[[files."scripts/compared".09e734e311c1]]
-why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
-verdict = "project"
-behavior = "which tools and rows scripts/compared tries"
-
 [[files."scripts/compared".323876acebb8]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".4f1d70d1cd3b]]
+[[files."scripts/compared".4f5dfffb85cc]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
@@ -114,6 +109,11 @@ verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
 [[files."scripts/compared".afba0daf38f7]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".beb64c29469f]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
