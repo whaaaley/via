@@ -8,41 +8,10 @@
 
 Via is a command-line tool that gives several commands one shared set of flags.
 It turns each shared flag into the arguments that command expects, adds the arguments given after a `--` separator unchanged, then runs the command directly, without a shell.
-Install it with `go install github.com/whaaaley/via@latest`; [Install](#install) lists the Go version it needs and where Go puts it.
 
 Different command-line tools spell the same option differently: `curl -o page.html` and `wget -O page.html` both write output to a file.
 
-Via reads a [TOML](https://toml.io/) configuration file named `via.toml`.
-Each named entry in `via.toml` is a target.
-A target's `argv` (argument vector) is the command to run, followed by any arguments it always gets.
-Its `flags` say which arguments each shared flag becomes.
-Shared flags are always long flags, which start with `--`.
-
-A target can also name an output filter: a command that reads the target's standard output, and not its error output, and rewrites it so that several targets print the same kind of lines.
-
-A target can keep a value too, such as the id of a session: via reads it from what one run prints and gives it to the next run in the same folder.
-
-This `via.toml`, for example, gives `curl` and `wget` the same `--out` and `--quiet` flags.
-`--out` is a value flag: the value given to it, such as `page.html`, replaces `{}`.
-`--quiet` is a boolean flag: with no `{}` in its mapping it takes no value.
-
-```toml
-version = 1
-
-[target.curl]
-argv = ["curl", "--location"]
-flags.out = ["--output", "{}"]
-flags.quiet = ["--silent"]
-
-[target.wget]
-argv = ["wget"]
-flags.out = ["--output-document={}"]
-flags.quiet = ["--quiet"]
-```
-
-With that configuration, via accepts the same flags for `curl` and for `wget`.
-The first `--` that is not itself a flag's value is the separator: it ends the flags, and everything after it is passed to the target unchanged.
-That is where arguments that are not flags go, such as a URL:
+With via, both take the same flags:
 
 ```sh
 via curl --quiet --out page.html -- https://example.com
@@ -52,8 +21,70 @@ via wget --quiet --out page.html -- https://example.com
 # runs: wget --quiet --output-document=page.html https://example.com
 ```
 
+The commands and what each flag becomes stand in a [TOML](https://toml.io/) file, `via.toml`, which the [quick start](#quick-start) writes.
+
 Via knows nothing about any tool: every target, flag and argument comes from `via.toml`.
 Via starts each target directly through the operating system rather than through a shell, so no argument is split on spaces, expanded as a variable or re-quoted on the way to the target.
+
+## Quick start
+
+### Install
+
+Via is a single Go program.
+
+1. Install via with the Go version listed in [go.mod](go.mod), or later:
+
+   ```sh
+   go install github.com/whaaaley/via@latest
+   ```
+
+2. `go install` places the `via` binary in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH` (the system executable search path).
+   To verify the installation, run `via --version`.
+
+### First run
+
+1. Save this as `via.toml` in an empty folder:
+
+   ```toml
+   version = 1
+
+   [target.curl]
+   argv = ["curl", "--location"]
+   flags.out = ["--output", "{}"]
+   flags.quiet = ["--silent"]
+
+   [target.wget]
+   argv = ["wget"]
+   flags.out = ["--output-document={}"]
+   flags.quiet = ["--quiet"]
+   ```
+
+   Each named entry is a target.
+   Its `argv` (argument vector) is the command to run, with any arguments it always gets, and its `flags` say which arguments each shared flag becomes.
+   `--out` takes a value, which replaces `{}`, and `--quiet` takes none.
+
+2. In that folder, print the command via would run, one argument per line, without running it:
+
+   ```sh
+   via --dry-run curl --quiet --out page.html -- https://example.com
+   ```
+
+   ```
+   curl
+   --location
+   --silent
+   --output
+   page.html
+   https://example.com
+   ```
+
+   The first `--` that is not itself a flag's value is the separator: everything after it, here the URL, is passed on unchanged.
+
+3. If you have `curl`, run the same line without `--dry-run`, and it saves the page as `page.html`.
+4. Write `wget` in place of `curl`: the flags stay the same, and via turns them into wget's.
+
+A target can also filter what its command prints, and keep a value from one run for the next, such as the id of a session.
+[What it does](#what-it-does) links to both.
 
 ## Background
 
@@ -69,35 +100,6 @@ Via replaces that per-tool shell code with data: one `via.toml` declares every t
 
 Every target then gets the same parser and runs directly, without a shell.
 `--dry-run` prints a command without running it, and `<name> --help` prints a target's flags.
-
-## Install
-
-Via is a single Go program.
-
-1. Install via with the Go version listed in [go.mod](go.mod), or later:
-
-   ```sh
-   go install github.com/whaaaley/via@latest
-   ```
-
-2. `go install` places the `via` binary in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH` (the system executable search path).
-   To verify the installation, run `via help`, which prints the usage page below.
-
-## A first run
-
-1. Save the `curl` and `wget` example from the top of this page as `via.toml` in the current folder.
-2. Run `via --dry-run curl --quiet --out page.html -- https://example.com` to print the command via would run, one argument per line, without running it:
-
-   ```
-   curl
-   --location
-   --silent
-   --output
-   page.html
-   https://example.com
-   ```
-
-3. Run `via curl --help` to inspect the target's configuration, or remove `--dry-run` to run `curl`.
 
 ## Usage
 
