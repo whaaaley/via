@@ -1,17 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[ "$#" = 2 ] || { echo "usage: scripts/compared <just> <task>" >&2; exit 2; }
-just=$(realpath "$1")
-task=$(realpath "$2")
 cd "$(dirname "$0")/.."
 
-# Tries each row of the README's Compared with other tools table on this checkout's via and the just and Task programs given.
+# Tries the rows of the README's Compared with other tools table that a command can show, on this checkout's via and on bench/wrapper.sh, the same targets written by hand.
 # It prints each command that behaves another way than the table says, and exits 1 when there is one.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 go build -o "$work/via" .
-cp bench/via.toml bench/justfile bench/Taskfile.yml "$work"
-mkdir "$work/below"
+cp bench/via.toml bench/wrapper.sh "$work"
 cd "$work"
 bad=0
 
@@ -23,48 +19,31 @@ try() {
   [ "$code: ${out//$'\n'/|}" = "$want" ] || { echo "$*: wanted $want, got $code: ${out//$'\n'/|}"; bad=1; }
 }
 
-# Expects via to refuse the arguments after the first with exit status 2 and the text $1 on stderr.
+# Expects the command after the first argument to exit 2 with the text $1 on stderr.
 refuse() {
   local text=$1 code=0 out
   shift
-  out=$("$work/via" "$@" 2>&1 >/dev/null) || code=$?
-  [[ $code = 2 && $out == *"$text"* ]] || { echo "via $*: wanted 2 and $text, got $code: $out"; bad=1; }
+  out=$("$@" 2>&1 >/dev/null) || code=$?
+  [[ $code = 2 && $out == *"$text"* ]] || { echo "$*: wanted 2 and $text, got $code: $out"; bad=1; }
 }
 
-# A command that names a variable, which only a shell fills in.
-export ROW=filled
-try 0 '$ROW' ./via named
-try 0 filled "$just" named
-try 0 filled "$task" named
-# A shared flag, an unknown one, and the order the arguments follow.
-try 0 "--output|a b|--silent" ./via show --out "a b" --quiet
-try 0 "--output|a b|--silent" "$just" show --out "a b" --quiet
-try 0 "--output|a b|--silent" "$task" show OUT="a b" QUIET=1
-try 0 "--silent|--output|x" ./via show --quiet --out x
-try 0 "--output|x|--silent" "$just" show --quiet --out x
-try 0 "--output|x|--silent" "$task" show QUIET=1 OUT=x
-refuse "show has no flag --other" show --other x
-try 1 "" "$just" show --other x
-try 0 "--output|x" "$task" show OTHER=x OUT=x
-# A command that exits 7, alone and before a filter.
-try 7 "" ./via seven
-try 7 "" "$just" seven
-try 201 "" "$task" seven
-try 7 "" "$task" --exit-code seven
+# A shared flag, the order the arguments follow, arguments after --, and an unknown flag, which both treat alike.
+for tool in ./via ./wrapper.sh; do
+  try 0 "--output|a b|--silent" $tool show --out "a b" --quiet
+  try 0 "--silent|--output|x" $tool show --quiet --out=x
+  try 0 "--silent|--out|a b" $tool show --quiet -- --out "a b"
+  refuse "show has no flag --other" $tool show --other x
+  refuse "show has no flag --other" $tool show --other=x
+  refuse "--quiet takes no value" $tool show --quiet=x
+  refuse "--out needs a value" $tool show --out
+  try 7 "" $tool seven
+done
+# A command that exits 7 before a filter.
 try 7 "hi" ./via filtered
-try 0 "hi" "$just" filtered
-try 0 "hi" "$task" filtered
-try 7 "hi" "$just" pipefail
-try 7 "hi" "$task" --exit-code pipefail
-# One command before another, where via refuses the key that would name it.
-{ cat via.toml; printf '\n[target.after]\nargv = ["echo", "after"]\ndeps = ["show"]\n'; } >deps.toml
-refuse "unknown key target.after.deps" --config deps.toml after
-try 0 "|after" "$just" after
-try 0 "|after" "$task" after
-# The file in a parent folder, with via's own config folder empty.
-cd below
-export XDG_CONFIG_HOME="$work/below"
-refuse "no via.toml in the current folder or the XDG config folder" seven
-try 7 "" "$just" seven
-try 7 "" "$task" --exit-code seven
+try 0 "hi" ./wrapper.sh filtered
+# Looking at a target without running it, which the wrapper has no code for.
+try 0 "sh|-c|exit 7" ./via --dry-run seven
+try 0 "target show|config \"./via.toml\"|argv \"printf\" \"%s\\\\n\"|flag out value \"--output\" \"{}\"|flag quiet boolean \"--silent\"" ./via --config ./via.toml show --help
+refuse "show has no flag --help" ./wrapper.sh show --help
+refuse "no target --dry-run" ./wrapper.sh --dry-run
 exit "$bad"

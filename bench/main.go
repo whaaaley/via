@@ -1,4 +1,4 @@
-// Command bench times via against just and Task on one grep, and writes results.json, results-time.svg and results-memory.svg.
+// Command bench times via against a shell wrapper on one grep, and writes results.json, results-time.svg and results-memory.svg.
 package main
 
 import (
@@ -34,8 +34,8 @@ type row struct {
 const found = "1-first line\n2:A Needle here\n3-last line\n"
 
 func main() {
-	if len(os.Args) != 11 {
-		fail("usage: bench <runs> <load> <GNU time> <folder> <via> <version> <just> <version> <task> <version>")
+	if len(os.Args) != 9 {
+		fail("usage: bench <runs> <load> <GNU time> <folder> <via> <version> <wrapper> <shell>")
 	}
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil || runs < 1 {
@@ -44,8 +44,7 @@ func main() {
 	gnuTime, folder, peak := os.Args[3], os.Args[4], filepath.Join(os.Args[4], "peak")
 	rows := []*row{
 		{Tool: "via", Version: os.Args[6], command: []string{os.Args[5], "grep", "--ignore-case", "--context", "1", "--", "needle", "notes.txt"}},
-		{Tool: "just", Version: os.Args[8], command: []string{os.Args[7], "grep", "--ignore-case", "--context", "1", "--", "needle", "notes.txt"}},
-		{Tool: "task", Version: os.Args[10], command: []string{os.Args[9], "grep", "IGNORE_CASE=1", "CONTEXT=1", "--", "needle", "notes.txt"}},
+		{Tool: "shell wrapper", Version: os.Args[8], command: []string{os.Args[7], "grep", "--ignore-case", "--context", "1", "--", "needle", "notes.txt"}},
 	}
 	// The tools take turns, so a busy moment slows them all, and the first three rounds only warm the caches.
 	for i := range runs + 3 {
@@ -106,11 +105,11 @@ func chart(title, unit string, rows []*row, pick func(*row) spread) string {
 			class = "ours"
 		}
 		fmt.Fprintf(&out, `<text x="0" y="%d" class="label">%s %s</text>
-<rect x="130" y="%d" width="%.1f" height="14" rx="3" class="%s"/>
+<rect x="150" y="%d" width="%.1f" height="14" rx="3" class="%s"/>
 <text x="720" y="%d" text-anchor="end" class="value">%.1f %s</text>
-`, y, r.Tool, r.Version, y-11, value/most*480, class, y, value, unit)
+`, y, r.Tool, r.Version, y-11, value/most*460, class, y, value, unit)
 	}
-	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 %d" role="img" aria-label="%s, of via, just and Task">
+	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 %d" role="img" aria-label="%s, of via and a shell wrapper">
 <style>.label, .value, .title { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
 <text x="0" y="16" class="title">%s</text>
 %s</svg>

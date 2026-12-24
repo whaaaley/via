@@ -63,8 +63,7 @@ The usual ways to get there each fall short:
 - **A shell alias** only puts fixed words in front, so it cannot turn `--out page.html` into `--output page.html` for `curl` and `--output-document=page.html` for `wget`.
 - **A shell script** can translate flags, but every wrapped tool needs its own flag parser, quoting rules and `--` forwarding.
   Filtering output takes more pipeline plumbing to keep the target's exit status.
-- **A task runner** such as `just`, `mise` or `go-task` runs shell recipes, so each target still turns its flags into arguments with shell code.
-  [Compared with other tools](#compared-with-other-tools) shows where `just` and `go-task` differ from via.
+  [Compared with other tools](#compared-with-other-tools) puts such a script beside via.
 
 Via replaces that per-tool shell code with data: one `via.toml` declares every target's base arguments, flag translations and optional output filter.
 
@@ -214,29 +213,30 @@ via and just need about the same, and Task needs several times more.
 
 ### Size
 
-<img src="results-size.svg" width="100%" alt="Lines of code of via, Skate, just and Task">
+<img src="results-size.svg" width="100%" alt="Lines of code of via and Skate">
 
-The chart counts the Go code of via, Skate and Task and the Rust code of just, tests included, without blanks, comments or generated code.
-Skate is the smallest by far, since a database library does most of its work and the chart leaves libraries out.
+The chart counts the Go code of both, tests included, without blanks, comments or generated code.
+Skate is much smaller, since a database library does most of its work and the chart leaves libraries out.
 `scripts/loc.sh` draws it again from the tracked files.
 
 ## Compared with other tools
 
-[just](https://just.systems/) and [Task](https://taskfile.dev/) also give commands names and pass options to them.
-The table compares their defaults, and `scripts/compared` tries its rows on all three tools:
+The usual way to give several commands one set of flags is a shell script written by hand.
+[bench/wrapper.sh](bench/wrapper.sh) is one, written with the same care, and `scripts/compared` tries the rows that a command can show on both:
 
-| | via | just | Task |
-|---|---|---|---|
-| A named command is | a list of arguments | a shell recipe | shell commands |
-| A shared flag is given as | `--out page.html` | `--out page.html` | `OUT=page.html` |
-| An unknown flag or variable | refused | refused | ignored |
-| Arguments follow | the order the flags were given | the recipe's order | the task's order |
-| When the command exits 7 | exits 7 | exits 7 | exits 201, or 7 with `--exit-code` |
-| When it exits 7 before a filter | exits 7 | exits 0 unless the recipe's shell sets `pipefail` | exits 0 unless the file sets `pipefail` |
-| Looks for its file in parent folders | no | yes | yes |
-| Runs one command before another | no | yes | yes |
+| | via | A shell wrapper |
+|---|---|---|
+| Adding a target or a flag | lines of data in `via.toml` | shell code |
+| An unknown flag | refused | refused, once you write the code for it |
+| Arguments with spaces | passed on whole | passed on whole, if every expansion is quoted |
+| A command exits 7 before a filter | exits 7 | exits 0, unless you add code or the shell has `pipefail` |
+| Prints a command without running it | `--dry-run` | only if you write it |
+| Prints a target's flags | `<name> --help` | only if you write it |
+| Keeps a value for the next run | `keep` | only if you write it |
+| Runs one command before another, or any other logic | no | yes |
+| Needs installing | yes | no |
 
-Choose just or Task when a project's commands depend on each other or need shell code.
+Choose a script when a command needs logic of its own, or when there is only one command to wrap.
 
 [Skate](https://github.com/charmbracelet/skate) saves values from the command line, and a target's `keep` does part of the same job.
 Via saves and reuses values like Skate, in a file you can read, with no script.
@@ -263,8 +263,6 @@ Choose Skate to store and look up values by hand or from your own scripts.
 - **`find -exec`, `xargs -I {}`, GNU `parallel`, and `fd -x`**: each of these Unix commands replaces `{}` with an argument.
   Via uses `{}` the same way in a flag's mapping, since each flag takes at most one value.
   A `{}` needs none of the shell's `$` syntax, and its presence alone tells via that the flag takes a value.
-- **`just`, `mise`, and `go-task`**: task runners wrap commands through shell recipes.
-  Via runs no shell: a table in `via.toml` says which arguments each flag becomes.
 
 ## Project structure
 
@@ -284,7 +282,7 @@ docs/
   reference.md                the full via.toml format and every refusal
   benchmarks.md               running the Go benchmarks and the comparison
   performance.md              what keeps via fast
-bench/                        the program scripts/bench times three tools with, and the targets each one runs
+bench/                        the program scripts/bench times via and a shell wrapper with, and the targets each one runs
 SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
@@ -296,8 +294,8 @@ results-time.svg              the time chart above
 results-memory.svg            the memory chart above
 results.json                  the figures behind the time and memory charts
 scripts/
-  bench                       times via against just and Task
-  compared                    tries each row of the comparison table
+  bench                       times via against the shell wrapper in bench/
+  compared                    tries the rows of the comparison table that a command can show
   check                       runs the lint, test, rule and github checks
   loc.sh                      draws results-size.svg, the lines-of-code chart
 .github/

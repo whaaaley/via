@@ -304,11 +304,6 @@ why = "saga counts the two programs it ships and names each one; via ships one p
 verdict = "project"
 behavior = "via's size chart shows one bar for the project"
 
-[[files."scripts/loc.sh".2156290b920e]]
-why = "Line 3 names each project's own code and the tools it is compared with."
-verdict = "project"
-behavior = "which code each project's size chart counts"
-
 [[files."scripts/loc.sh".24fd9328f75e]]
 why = "saga compares itself with a Python project, so its count leaves out # comments in .py files; via compares with none."
 verdict = "project"
@@ -348,6 +343,11 @@ behavior = "via's size chart shows one bar for the project"
 why = "saga counts the two programs it ships and names each one; via ships one program, named by its repository."
 verdict = "project"
 behavior = "via's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".d3c579887b22]]
+why = "Line 3 names each project's own code and the tools it is compared with."
+verdict = "project"
+behavior = "which code each project's size chart counts"
 
 [[files."scripts/loc.sh".def231592b45]]
 why = "saga counts the two programs it ships and names each one; via ships one program, named by its repository."

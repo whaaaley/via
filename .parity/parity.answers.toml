@@ -23,17 +23,17 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".18559521002f]]
+[[files."docs/benchmarks.md".3d1445a97e73]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".3b931392c93f]]
+[[files."docs/benchmarks.md".46c770a7c580]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".6cd71ea53c98]]
+[[files."docs/benchmarks.md".697bf6dd7ffb]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -43,22 +43,17 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".b11ca9fe57a4]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".bc7b1a8fcacd]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".ce15eddd6158]]
+[[files."docs/benchmarks.md".b3866ee70905]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/benchmarks.md".d5e6935ab6a8]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".dc11402f0d34]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -291,22 +286,22 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."scripts/bench"]
 
+[[files."scripts/bench".0875edcc020c]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
 [[files."scripts/bench".51e51839d4c7]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
-[[files."scripts/bench".8e40d20f5554]]
+[[files."scripts/bench".7494de5f3b7c]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
-[[files."scripts/bench".ad69d0e6ee5c]]
-why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
-verdict = "project"
-behavior = "which programs scripts/bench builds and times"
-
-[[files."scripts/bench".ffadbce47ed7]]
+[[files."scripts/bench".a747343ecc3f]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
@@ -344,7 +339,7 @@ verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 [files."scripts/compared"]
 
-[[files."scripts/compared".3f82c39f1995]]
+[[files."scripts/compared".084031c1a0fa]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
@@ -354,7 +349,12 @@ why = "Each project's comparison script tries its own command, against the tools
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
 
-[[files."scripts/compared".7c59c9b7469b]]
+[[files."scripts/compared".62cb0fcc110d]]
+why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
+verdict = "project"
+behavior = "which rows of the README's comparison table scripts/compared tries"
+
+[[files."scripts/compared".6ffbadf50236]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
@@ -364,12 +364,7 @@ why = "Each project's comparison script tries its own command, against the tools
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
 
-[[files."scripts/compared".a6b41f6b040f]]
-why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
-verdict = "project"
-behavior = "which rows of the README's comparison table scripts/compared tries"
-
-[[files."scripts/compared".ad398469f2a9]]
+[[files."scripts/compared".a558fb8a6ad5]]
 why = "Each project's comparison script tries its own command, against the tools closest to it, so what it sets up and expects differs."
 verdict = "project"
 behavior = "which rows of the README's comparison table scripts/compared tries"
@@ -407,7 +402,7 @@ why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
 behavior = "via's chart compares via with just and Task"
 
-[[files."scripts/loc.sh".e2a5e5563c69]]
+[[files."scripts/loc.sh".a023f47c1b2b]]
 why = "Line 3 names each project's own code and the tools it is compared with."
 verdict = "project"
 behavior = "which code each project's size chart counts"
