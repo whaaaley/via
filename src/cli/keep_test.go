@@ -30,7 +30,7 @@ type kept struct {
 	err        error
 }
 
-// via runs a target that prints k.printed, whose find gives it back unchanged, and returns the argv it was run with.
+// via runs a target whose find printed k.printed, and returns the argv it was run with.
 func (k kept) via(args ...string) (result, []string) {
 	var stdout, stderr bytes.Buffer
 	var ran []string
@@ -39,12 +39,10 @@ func (k kept) via(args ...string) (result, []string) {
 		Getenv: func(key string) string { return map[string]string{"XDG_STATE_HOME": k.state}[key] },
 		Stdout: &stdout,
 		Stderr: &stderr,
-		Watch: func(argv, _ []string, _ string, _ io.Reader, out, _, seen io.Writer) (int, error) {
+		Watch: func(argv, _, _ []string, _ string, _ io.Reader, _, _ io.Writer) ([]byte, int, error) {
 			ran = argv
-			io.WriteString(io.MultiWriter(out, seen), k.printed)
-			return k.code, k.err
+			return []byte(k.printed), k.code, k.err
 		},
-		Find: func(_ []string, _ string, printed io.Reader, _ io.Writer) ([]byte, error) { return io.ReadAll(printed) },
 	})
 	return result{code: code, stdout: stdout.String(), stderr: stderr.String()}, ran
 }
@@ -74,9 +72,9 @@ func TestKeep(t *testing.T) {
 		expect(t, k, then("one")...)
 		k.printed = ""
 		expect(t, k, then("two")...)
-		k.printed, k.code = "three\n", 3
+		k.code = 3
 		expect(t, k, then("two")...)
-		expect(t, k, then("two")...)
+		k.code = 0
 		if got, argv := k.via("--dry-run", "tool"); got.stdout != "tool\n--base\n--resume\ntwo\n" || argv != nil {
 			t.Fatalf("dry run printed %q and ran %q", got.stdout, argv)
 		}
@@ -107,13 +105,13 @@ func TestKeep(t *testing.T) {
 		}
 	})
 
-	t.Run("a failed write of the output is refused and keeps nothing", func(t *testing.T) {
+	t.Run("a failed write of the output is refused, but the value is kept", func(t *testing.T) {
 		k := setup(t)
 		k.printed, k.err = "one\n", &run.OutputError{Err: errors.Join(syscall.ENOSPC)}
 		if got, _ := k.via("tool"); got.code != 2 || !strings.HasPrefix(got.stderr, "via: cannot write output: ") {
 			t.Fatalf("exit %d, stderr %q", got.code, got.stderr)
 		}
 		k.printed, k.err = "", nil
-		expect(t, k, first...)
+		expect(t, k, then("one")...)
 	})
 }

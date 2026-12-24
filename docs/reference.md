@@ -185,8 +185,10 @@ If that prints `{"session_id": "a1"}`, the next one there runs `reviewer --json 
   With `output`, `keep.find` still reads what the target printed, not what the filter made of it.
 - The value is the last line `keep.find` prints that is not blank, without the spaces around it.
 - A value found replaces the one kept.
-  When the target or its filter fails, or `keep.find` prints nothing or fails, the value kept stays.
+  When the target fails, or `keep.find` prints nothing or fails, the value kept stays.
+  A failing filter changes nothing here, since the target itself exited 0.
 - `keep.find` runs without a shell in the folder holding `via.toml`, as `output` does, and its `stderr` goes to via's.
+  Via looks for its executable before it runs the target.
 - Each `{}` in `keep.args` is replaced with the value, and the arguments follow the target's base `argv`, before every flag.
   Until a value is kept, they are left out.
 - `--dry-run` prints them too, and keeps nothing.
@@ -205,10 +207,11 @@ It has a table for each target, with a line for each folder via ran in:
 - A folder is listed by its path with symlinks followed, and `~` in place of `HOME`.
 - Runs that end at the same time take turns with the file, so none loses another's value.
   When two runs of one target in one folder overlap, the last to end decides the value.
+- The file is UTF-8, so via refuses to run a target with `keep` in a folder whose path is not, and to keep a value that is not.
 - The file is readable by you alone, but is plain text, so keep no password in it.
 
 A target with `keep` never replaces via, which stays to read the output, so `stdout` is a pipe rather than the terminal, and signals are handled as [Output filter](#output-filter) describes.
-Via holds the whole output in memory until the target exits.
+Via holds the whole output in memory until the target exits, and reads all of it even when its own reader or the filter stops early, as `head` does, so a value printed last is still found.
 
 ## Running the target
 

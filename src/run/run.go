@@ -1,6 +1,7 @@
 package run
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"io/fs"
@@ -198,63 +199,85 @@ func (e *OutputError) Error() string { return "cannot write output: " + e.Err.Er
 
 func (e *OutputError) Unwrap() error { return e.Err }
 
-// Watch runs the target, through its filter when it has one, and copies the target's output to seen as it is printed.
-func Watch(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr, seen io.Writer) (int, error) {
+// watched passes on what a target prints and holds a copy.
+// It takes all the target prints even once nobody reads what it passes on, since the value to keep may come last.
+type watched struct {
+	out     io.Writer
+	printed bytes.Buffer
+	err     error
+	passed  bool
+}
+
+func (w *watched) Write(p []byte) (int, error) {
+	w.printed.Write(p)
+	if w.err == nil {
+		_, w.err = w.out.Write(p)
+	}
+	return len(p), nil
+}
+
+// Watch runs the target, through its filter when it has one, and returns what find prints when given the target's output.
+// Find runs in outputDir once the target has exited 0, whatever its filter did, and is looked up before the target starts.
+func Watch(argv, output, find []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer) ([]byte, int, error) {
+	findPath, err := lookPath(find[0], outputDir)
+	if err != nil {
+		return nil, 0, err
+	}
 	signals := catchSignals()
 	defer signal.Stop(signals)
-	// A closed stdout fails the write instead of ending via, so the target is still waited for.
+	// A closed stdout fails the write instead of ending via.
 	closed := make(chan os.Signal, 1)
 	signal.Notify(closed, syscall.SIGPIPE)
 	defer signal.Stop(closed)
+
+	seen := &watched{out: stdout}
+	var code int
 	if len(output) > 0 {
-		return pipe(argv, output, outputDir, stdin, stdout, stderr, seen, signals)
+		code, err = pipe(argv, output, outputDir, stdin, stdout, stderr, seen, signals)
+	} else {
+		code, err = beside(argv, stdin, stderr, seen, signals)
+		if err == nil && seen.err != nil && !errors.Is(seen.err, syscall.EPIPE) {
+			err = &OutputError{Err: seen.err}
+		}
 	}
+	if !seen.passed {
+		return nil, code, err
+	}
+
+	command := exec.Command(findPath, find[1:]...)
+	command.Args[0] = find[0]
+	command.Dir, command.Stdin, command.Stderr = outputDir, &seen.printed, stderr
+	found, findErr := command.Output()
+	// A find that fails found nothing, as grep does without a match, and its stderr says why.
+	if findCode, findErr := exitCode(findErr); findErr != nil {
+		return nil, code, errors.Join(err, &StartError{Executable: find[0], Err: findErr})
+	} else if findCode != 0 {
+		return nil, code, err
+	}
+	return found, code, err
+}
+
+// beside runs a target without a filter as a child, so via is there to read its output.
+func beside(argv []string, stdin io.Reader, stderr io.Writer, seen *watched, signals <-chan os.Signal) (int, error) {
 	path, err := lookPath(argv[0], "")
 	if err != nil {
 		return 0, err
 	}
 	command := exec.Command(path, argv[1:]...)
 	command.Args[0] = argv[0]
-	command.Stdin, command.Stdout, command.Stderr = stdin, io.MultiWriter(seen, stdout), stderr
+	command.Stdin, command.Stdout, command.Stderr = stdin, seen, stderr
 	if s := arrived(signals); s != nil {
 		return signalCode(s), nil
 	}
 	if err := startPassing(signals, command); err != nil {
 		return 0, &StartError{Executable: argv[0], Err: err}
 	}
-	return watched(waitPassing(signals, command))
+	code, err := exitCode(waitPassing(signals, command))
+	seen.passed = code == 0 && err == nil
+	return code, err
 }
 
-// watched reads what a target whose output was copied ended with.
-// A reader that stopped early, such as head, closed the pipe on purpose, so that is no failure.
-func watched(err error) (int, error) {
-	code, err := exitCode(err)
-	if err == nil || errors.Is(err, syscall.EPIPE) {
-		return code, nil
-	}
-	return 0, &OutputError{Err: err}
-}
-
-// Find runs find in dir on what a target printed and returns what it prints.
-// A find that fails found nothing, as grep does without a match, and its stderr says why.
-func Find(find []string, dir string, printed io.Reader, stderr io.Writer) ([]byte, error) {
-	path, err := lookPath(find[0], dir)
-	if err != nil {
-		return nil, err
-	}
-	command := exec.Command(path, find[1:]...)
-	command.Args[0] = find[0]
-	command.Dir, command.Stdin, command.Stderr = dir, printed, stderr
-	found, err := command.Output()
-	if code, err := exitCode(err); err != nil {
-		return nil, &StartError{Executable: find[0], Err: err}
-	} else if code != 0 {
-		return nil, nil
-	}
-	return found, nil
-}
-
-func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr, seen io.Writer, signals <-chan os.Signal) (int, error) {
+func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer, seen *watched, signals <-chan os.Signal) (int, error) {
 	targetPath, err := lookPath(argv[0], "")
 	if err != nil {
 		return 0, err
@@ -281,7 +304,8 @@ func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stde
 	targetCmd.Args[0] = argv[0]
 	targetCmd.Stdin, targetCmd.Stdout, targetCmd.Stderr = stdin, w, sharedStderr
 	if seen != nil {
-		targetCmd.Stdout = io.MultiWriter(seen, w)
+		seen.out = w
+		targetCmd.Stdout = seen
 	}
 
 	if s := arrived(signals); s != nil {
@@ -306,15 +330,14 @@ func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stde
 		_ = filterCmd.Wait()
 		return 0, &StartError{Executable: argv[0], Err: err}
 	}
-	var targetCode int
-	var targetErr error
 	if seen == nil {
 		w.Close()
-		targetCode, targetErr = exitCode(waitPassing(signals, targetCmd, filterCmd))
-	} else {
+	}
+	targetCode, targetErr := exitCode(waitPassing(signals, targetCmd, filterCmd))
+	if seen != nil {
 		// via itself writes to the filter here, so the pipe stays open until the target's output ends.
-		targetCode, targetErr = watched(waitPassing(signals, targetCmd, filterCmd))
 		w.Close()
+		seen.passed = targetCode == 0 && targetErr == nil
 	}
 	filterCode, filterErr := exitCode(waitPassing(signals, filterCmd))
 	if targetErr != nil || targetCode != 0 {

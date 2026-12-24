@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"maps"
@@ -29,8 +28,7 @@ type Env struct {
 	Stderr io.Writer
 	Run    func(argv []string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
 	Pipe   func(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
-	Watch  func(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr, seen io.Writer) (int, error)
-	Find   func(find []string, dir string, printed io.Reader, stderr io.Writer) ([]byte, error)
+	Watch  func(argv, output, find []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer) ([]byte, int, error)
 }
 
 func Run(args []string, env Env) int {
@@ -117,26 +115,21 @@ func Run(args []string, env Env) int {
 		return print(env, b.String())
 	}
 	var code int
-	var printed bytes.Buffer
 	if target.Keep != nil {
 		if err := place.Ready(); err != nil {
 			return refuse(env, "via: cannot keep a value: "+err.Error(), "make "+place.File+" writable, then run via again")
 		}
-		code, err = env.Watch(argv, target.Output, paths.Dir(path), env.Stdin, env.Stdout, env.Stderr, &printed)
+		var found []byte
+		found, code, err = env.Watch(argv, target.Output, target.Keep.Find, paths.Dir(path), env.Stdin, env.Stdout, env.Stderr)
+		if value := keep.Last(found); value != "" {
+			if err := place.Set(value); err != nil {
+				return refuse(env, "via: "+name+" ran, but its value was not kept: "+err.Error(), "add the value "+strconv.Quote(value)+" to "+place.File+" by hand, or the next run starts without it")
+			}
+		}
 	} else if len(target.Output) > 0 {
 		code, err = env.Pipe(argv, target.Output, paths.Dir(path), env.Stdin, env.Stdout, env.Stderr)
 	} else {
 		code, err = env.Run(argv, env.Stdin, env.Stdout, env.Stderr)
-	}
-	if err == nil && code == 0 && target.Keep != nil {
-		var found []byte
-		if found, err = env.Find(target.Keep.Find, paths.Dir(path), &printed, env.Stderr); err == nil {
-			if value := keep.Last(found); value != "" {
-				if err := place.Set(value); err != nil {
-					return refuse(env, "via: "+name+" ran, but its value was not kept: "+err.Error(), "add the value "+value+" to "+place.File+" by hand, or the next run starts without it")
-				}
-			}
-		}
 	}
 	var outputErr *run.OutputError
 	if errors.As(err, &outputErr) {

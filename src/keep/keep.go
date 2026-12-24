@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/pelletier/go-toml/v2"
 
@@ -38,7 +39,11 @@ func Find(dir, target string, getenv func(string) string) (Place, error) {
 		}
 		state = filepath.Join(home, ".local", "state")
 	}
-	return Place{File: filepath.Join(state, "via", "keep.toml"), Target: target, Folder: short(real(dir), real(home))}, nil
+	folder := short(real(dir), real(home))
+	if !utf8.ValidString(folder) {
+		return Place{}, fmt.Errorf("the path of the current folder is not UTF-8, which keep.toml needs: %q", folder)
+	}
+	return Place{File: filepath.Join(state, "via", "keep.toml"), Target: target, Folder: folder}, nil
 }
 
 // real follows symlinks, so a folder has one value whichever way it was reached.
@@ -115,6 +120,9 @@ func (p Place) lock() (func(), error) {
 
 // Set keeps the value, leaving every other line's value as it is.
 func (p Place) Set(value string) error {
+	if !utf8.ValidString(value) {
+		return fmt.Errorf("the value is not UTF-8: %q", value)
+	}
 	unlock, err := p.lock()
 	if err != nil {
 		return err

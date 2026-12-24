@@ -49,6 +49,17 @@ func TestSet(t *testing.T) {
 		expect(t, p, "\"\\u\x01'é")
 	})
 
+	t.Run("refuses a value or folder that is not UTF-8", func(t *testing.T) {
+		p := place(t, "a", "b")
+		if err := p.Set("\xff"); err == nil {
+			t.Fatal("Set gave no error")
+		}
+		expect(t, p, "")
+		if got, err := Find("/\xff", "a", func(string) string { return "/" }); err == nil {
+			t.Fatalf("Find = %+v; want an error", got)
+		}
+	})
+
 	t.Run("leaves a file it cannot read as it is", func(t *testing.T) {
 		p := place(t, "a", "b")
 		if err := p.Ready(); err != nil {

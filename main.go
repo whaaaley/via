@@ -18,5 +18,5 @@ const procs = 2
 func main() {
 	debug.SetGCPercent(gcPercent)
 	runtime.GOMAXPROCS(procs)
-	os.Exit(cli.Run(os.Args[1:], cli.Env{Getwd: os.Getwd, Getenv: os.Getenv, Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Run: run.Exec, Pipe: run.Pipe, Watch: run.Watch, Find: run.Find}))
+	os.Exit(cli.Run(os.Args[1:], cli.Env{Getwd: os.Getwd, Getenv: os.Getenv, Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Run: run.Exec, Pipe: run.Pipe, Watch: run.Watch}))
 }
