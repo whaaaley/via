@@ -20,6 +20,8 @@ Shared flags are always long flags, which start with `--`.
 
 A target can also name an output filter: a command that reads the target's standard output, and not its error output, and rewrites it so that several targets print the same kind of lines.
 
+A target can keep a value too, such as the id of a session: via reads it from what one run prints and gives it to the next run in the same folder.
+
 This `via.toml`, for example, gives `curl` and `wget` the same `--out` and `--quiet` flags.
 `--out` is a value flag: the value given to it, such as `page.html`, replaces `{}`.
 `--quiet` is a boolean flag: with no `{}` in its mapping it takes no value.
@@ -171,6 +173,7 @@ Via finds `via.toml`, resolves the target's `argv` from the given flags, and run
 
 - [The config file](docs/reference.md#the-config-file) covers where via looks for `via.toml`, its keys, and name rules.
 - [How flags map](docs/reference.md#how-flags-map) covers value and boolean flags, their order, and the arguments after the separator.
+- [Keeping a value](docs/reference.md#keeping-a-value) covers how a target's `keep` finds a value, gives it to the next run and saves it in `~/.local/state/via/keep.toml`.
 - [Target help](docs/reference.md#target-help) covers the `<name> --help` output format.
 - [Output filter](docs/reference.md#output-filter) covers piping a target through a filter, and whose exit status via returns.
 - [Running the target](docs/reference.md#running-the-target) and [Exit codes and refusals](docs/reference.md#exit-codes-and-refusals) list every exit code and refusal message.
@@ -211,9 +214,10 @@ via and just need about the same, and Task needs several times more.
 
 ### Size
 
-<img src="results-size.svg" width="100%" alt="Lines of code of via, just and Task">
+<img src="results-size.svg" width="100%" alt="Lines of code of via, Skate, just and Task">
 
-The chart counts the Go code of via and Task and the Rust code of just, tests included, without blanks, comments or generated code.
+The chart counts the Go code of via, Skate and Task and the Rust code of just, tests included, without blanks, comments or generated code.
+Skate is the smallest by far, since a database library does most of its work and the chart leaves libraries out.
 `scripts/loc.sh` draws it again from the tracked files.
 
 ## Compared with other tools
@@ -233,6 +237,26 @@ The table compares their defaults, and `scripts/compared` tries its rows on all 
 | Runs one command before another | no | yes | yes |
 
 Choose just or Task when a project's commands depend on each other or need shell code.
+
+[Skate](https://github.com/charmbracelet/skate) saves values from the command line, and a target's `keep` does part of the same job.
+Via saves and reuses values like Skate, in a file you can read, with no script.
+This table is taken from the code and README of Skate v1.1.0:
+
+| | via | Skate |
+|---|---|---|
+| Saves a value | from what a command prints | when you run `skate set` |
+| Gives it back | as arguments of the next run | when you run `skate get` |
+| Needs a script to save and reuse a command's value | no | yes |
+| A separate value for each project | yes, by folder | no, you name each key yourself |
+| Holds values in | one text file, `keep.toml` | a database |
+| Values in groups | one for each target | databases you name |
+| See, change or delete a value | open the file | `skate list`, `skate set` and `skate delete` |
+| Saves a value you type, or binary data | no | yes |
+| Copies a value to the clipboard | no | yes |
+| Sorts or filters the list | no | yes |
+| Libraries it needs, direct and indirect | 1 | 48 |
+
+Choose Skate to store and look up values by hand or from your own scripts.
 
 ## Prior art
 

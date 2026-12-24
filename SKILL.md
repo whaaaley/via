@@ -30,6 +30,8 @@ Via pipes the target's `stdout` into the filter without a shell, and filters nei
 The filter runs in the folder holding `via.toml`, while the target runs in the caller's folder
 Via finds both executables before starting either, then exits with the target's status, or with the filter's when the target exited 0; a signal counts as 128 plus its number
 
+Set the optional `keep.find` and `keep.args` when a command prints a value its next run needs, such as a session id, rather than writing a script to save it
+
 On Linux, macOS and other Unix systems, stop a running target by sending `SIGTERM` to via's own process
 A target with neither `output` nor `keep` replaces via, so it receives each signal itself
 A target with `output` or `keep` runs beside via, which passes `SIGTERM` and `SIGHUP` to the target, or to the filter once the target has exited, and exits only after both the target and the filter have exited

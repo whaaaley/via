@@ -153,7 +153,7 @@ verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".eb2a0e1531c6]]
-why = "Line 3 names each repo's own code and the tools it is compared with."
+[[files."scripts/loc.sh".9bb6bd79cfa7]]
+why = "Line 3 names each project's own code and the tools it is compared with."
 verdict = "project"
-behavior = "via's chart compares via with just and Task"
+behavior = "which code each project's size chart counts"
