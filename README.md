@@ -31,16 +31,14 @@ Via starts each command directly through the operating system rather than throug
 
 ### Install
 
-Via is a single Go program.
+With [Go](https://go.dev/dl/) 1.21 or later, run:
 
-1. Install via with the Go version listed in [go.mod](go.mod), or later:
+```sh
+go install github.com/whaaaley/via@latest
+via --version
+```
 
-   ```sh
-   go install github.com/whaaaley/via@latest
-   ```
-
-2. `go install` places the `via` binary in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH` (the list of folders your shell searches for commands).
-   To verify the installation, run `via --version`.
+If the second line says `command not found`, add Go's bin folder, usually `~/go/bin`, to your `PATH`.
 
 ### First run
 
