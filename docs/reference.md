@@ -180,14 +180,14 @@ output = ["jq", "-r", "select(.event == \"init\") | .conversation_id"]
 A target with `keep` finds a value in what one run prints and gives it to the next run in the same folder:
 
 ```toml
-[target.review]
-argv = ["reviewer", "--json"]
+[target.claude]
+argv = ["claude", "-p", "--output-format", "json"]
 keep.find = ["jq", "-r", ".session_id"]
 keep.args = ["--resume", "{}"]
 ```
 
-The first `via review` in a folder runs `reviewer --json`.
-If that prints `{"session_id": "a1"}`, the next one there runs `reviewer --json --resume a1`.
+The first `via claude` in a folder runs `claude -p --output-format json`.
+If that prints `{"session_id": "a1"}`, the next one there runs `claude -p --output-format json --resume a1`.
 
 - Via passes the target's `stdout` on as it is printed, and once the target has exited 0, runs `keep.find` with a copy of it as `stdin`.
   With `output`, `keep.find` still reads what the target printed, not what the filter made of it.
@@ -205,7 +205,7 @@ The values are in one file, `$XDG_STATE_HOME/via/keep.toml`, where `XDG_STATE_HO
 It has a table for each target, with a line for each folder via ran in:
 
 ```toml
-[review]
+[claude]
 "~/work/blog" = "a1"
 "~/work/shop" = "b7"
 ```
