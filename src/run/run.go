@@ -188,10 +188,73 @@ func Run(argv []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) 
 func Pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
 	signals := catchSignals()
 	defer signal.Stop(signals)
-	return pipe(argv, output, outputDir, stdin, stdout, stderr, signals)
+	return pipe(argv, output, outputDir, stdin, stdout, stderr, nil, signals)
 }
 
-func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer, signals <-chan os.Signal) (int, error) {
+// OutputError is a failure to write what the target printed, rather than one of the target.
+type OutputError struct{ Err error }
+
+func (e *OutputError) Error() string { return "cannot write output: " + e.Err.Error() }
+
+func (e *OutputError) Unwrap() error { return e.Err }
+
+// Watch runs the target, through its filter when it has one, and copies the target's output to seen as it is printed.
+func Watch(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr, seen io.Writer) (int, error) {
+	signals := catchSignals()
+	defer signal.Stop(signals)
+	// A closed stdout fails the write instead of ending via, so the target is still waited for.
+	closed := make(chan os.Signal, 1)
+	signal.Notify(closed, syscall.SIGPIPE)
+	defer signal.Stop(closed)
+	if len(output) > 0 {
+		return pipe(argv, output, outputDir, stdin, stdout, stderr, seen, signals)
+	}
+	path, err := lookPath(argv[0], "")
+	if err != nil {
+		return 0, err
+	}
+	command := exec.Command(path, argv[1:]...)
+	command.Args[0] = argv[0]
+	command.Stdin, command.Stdout, command.Stderr = stdin, io.MultiWriter(seen, stdout), stderr
+	if s := arrived(signals); s != nil {
+		return signalCode(s), nil
+	}
+	if err := startPassing(signals, command); err != nil {
+		return 0, &StartError{Executable: argv[0], Err: err}
+	}
+	return watched(waitPassing(signals, command))
+}
+
+// watched reads what a target whose output was copied ended with.
+// A reader that stopped early, such as head, closed the pipe on purpose, so that is no failure.
+func watched(err error) (int, error) {
+	code, err := exitCode(err)
+	if err == nil || errors.Is(err, syscall.EPIPE) {
+		return code, nil
+	}
+	return 0, &OutputError{Err: err}
+}
+
+// Find runs find in dir on what a target printed and returns what it prints.
+// A find that fails found nothing, as grep does without a match, and its stderr says why.
+func Find(find []string, dir string, printed io.Reader, stderr io.Writer) ([]byte, error) {
+	path, err := lookPath(find[0], dir)
+	if err != nil {
+		return nil, err
+	}
+	command := exec.Command(path, find[1:]...)
+	command.Args[0] = find[0]
+	command.Dir, command.Stdin, command.Stderr = dir, printed, stderr
+	found, err := command.Output()
+	if code, err := exitCode(err); err != nil {
+		return nil, &StartError{Executable: find[0], Err: err}
+	} else if code != 0 {
+		return nil, nil
+	}
+	return found, nil
+}
+
+func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr, seen io.Writer, signals <-chan os.Signal) (int, error) {
 	targetPath, err := lookPath(argv[0], "")
 	if err != nil {
 		return 0, err
@@ -217,6 +280,9 @@ func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stde
 	targetCmd := exec.Command(targetPath, argv[1:]...)
 	targetCmd.Args[0] = argv[0]
 	targetCmd.Stdin, targetCmd.Stdout, targetCmd.Stderr = stdin, w, sharedStderr
+	if seen != nil {
+		targetCmd.Stdout = io.MultiWriter(seen, w)
+	}
 
 	if s := arrived(signals); s != nil {
 		r.Close()
@@ -240,9 +306,16 @@ func pipe(argv, output []string, outputDir string, stdin io.Reader, stdout, stde
 		_ = filterCmd.Wait()
 		return 0, &StartError{Executable: argv[0], Err: err}
 	}
-	w.Close()
-
-	targetCode, targetErr := exitCode(waitPassing(signals, targetCmd, filterCmd))
+	var targetCode int
+	var targetErr error
+	if seen == nil {
+		w.Close()
+		targetCode, targetErr = exitCode(waitPassing(signals, targetCmd, filterCmd))
+	} else {
+		// via itself writes to the filter here, so the pipe stays open until the target's output ends.
+		targetCode, targetErr = watched(waitPassing(signals, targetCmd, filterCmd))
+		w.Close()
+	}
 	filterCode, filterErr := exitCode(waitPassing(signals, filterCmd))
 	if targetErr != nil || targetCode != 0 {
 		return targetCode, targetErr

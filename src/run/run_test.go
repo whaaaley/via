@@ -735,7 +735,7 @@ func TestPipeSignal(t *testing.T) {
 		signals := make(chan os.Signal, 1)
 		signals <- syscall.SIGTERM
 
-		code, err := pipe([]string{exe, "target-touch", target}, []string{exe, "filter-touch", filter}, dir, strings.NewReader(""), io.Discard, io.Discard, signals)
+		code, err := pipe([]string{exe, "target-touch", target}, []string{exe, "filter-touch", filter}, dir, strings.NewReader(""), io.Discard, io.Discard, nil, signals)
 
 		if err != nil || code != 128+int(syscall.SIGTERM) {
 			t.Fatalf("pipe = %d, %v; want %d, nil", code, err, 128+int(syscall.SIGTERM))
@@ -756,7 +756,7 @@ func TestPipeSignal(t *testing.T) {
 		signals := make(chan os.Signal, 1)
 		signals <- syscall.SIGTERM
 
-		if code, err := pipe([]string{exe, "target"}, []string{filter}, ".", strings.NewReader(""), io.Discard, io.Discard, signals); err != nil || code != 128+int(syscall.SIGTERM) {
+		if code, err := pipe([]string{exe, "target"}, []string{filter}, ".", strings.NewReader(""), io.Discard, io.Discard, nil, signals); err != nil || code != 128+int(syscall.SIGTERM) {
 			t.Fatalf("pipe = %d, %v; want %d, nil before the filter's start fails", code, err, 128+int(syscall.SIGTERM))
 		}
 	})

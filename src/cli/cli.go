@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"io"
 	"maps"
@@ -12,6 +13,7 @@ import (
 	"syscall"
 
 	"github.com/whaaaley/via/src/config"
+	"github.com/whaaaley/via/src/keep"
 	"github.com/whaaaley/via/src/paths"
 	"github.com/whaaaley/via/src/resolve"
 	"github.com/whaaaley/via/src/run"
@@ -27,6 +29,8 @@ type Env struct {
 	Stderr io.Writer
 	Run    func(argv []string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
 	Pipe   func(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr io.Writer) (int, error)
+	Watch  func(argv, output []string, outputDir string, stdin io.Reader, stdout, stderr, seen io.Writer) (int, error)
+	Find   func(find []string, dir string, printed io.Reader, stderr io.Writer) ([]byte, error)
 }
 
 func Run(args []string, env Env) int {
@@ -79,8 +83,25 @@ func Run(args []string, env Env) int {
 		}
 		return refuse(env, "via: no target "+name+" in "+path, next)
 	}
+	var place keep.Place
+	if target.Keep != nil {
+		dir, err := env.Getwd()
+		if err != nil {
+			return refuse(env, "via: cannot find the current folder: "+err.Error(), "change to a folder that exists, since "+name+" keeps a value for each folder")
+		}
+		if place, err = keep.Find(dir, name, env.Getenv); err != nil {
+			return refuse(env, "via: cannot find where values are kept: "+err.Error(), "set HOME or XDG_STATE_HOME, then run via again")
+		}
+	}
 	if len(args) == 2 && args[1] == "--help" {
-		return print(env, targetHelp(name, path, target))
+		return print(env, targetHelp(name, path, target, place))
+	}
+	if target.Keep != nil {
+		value, err := place.Get()
+		if err != nil {
+			return refuse(env, "via: cannot read the kept values: "+err.Error(), "fix or delete "+place.File+", then run via again")
+		}
+		target = resolve.Kept(target, value)
 	}
 	argv, err := resolve.Argv(target, name, args[1:])
 	if err != nil {
@@ -96,10 +117,30 @@ func Run(args []string, env Env) int {
 		return print(env, b.String())
 	}
 	var code int
-	if len(target.Output) > 0 {
+	var printed bytes.Buffer
+	if target.Keep != nil {
+		if err := place.Ready(); err != nil {
+			return refuse(env, "via: cannot keep a value: "+err.Error(), "make "+place.File+" writable, then run via again")
+		}
+		code, err = env.Watch(argv, target.Output, paths.Dir(path), env.Stdin, env.Stdout, env.Stderr, &printed)
+	} else if len(target.Output) > 0 {
 		code, err = env.Pipe(argv, target.Output, paths.Dir(path), env.Stdin, env.Stdout, env.Stderr)
 	} else {
 		code, err = env.Run(argv, env.Stdin, env.Stdout, env.Stderr)
+	}
+	if err == nil && code == 0 && target.Keep != nil {
+		var found []byte
+		if found, err = env.Find(target.Keep.Find, paths.Dir(path), &printed, env.Stderr); err == nil {
+			if value := keep.Last(found); value != "" {
+				if err := place.Set(value); err != nil {
+					return refuse(env, "via: "+name+" ran, but its value was not kept: "+err.Error(), "add the value "+value+" to "+place.File+" by hand, or the next run starts without it")
+				}
+			}
+		}
+	}
+	var outputErr *run.OutputError
+	if errors.As(err, &outputErr) {
+		return refuse(env, "via: "+outputErr.Error(), "free up space where stdout is written, or send stdout somewhere else, then run via again")
 	}
 	if err != nil {
 		startErr := &run.StartError{Executable: argv[0], Err: err}
@@ -124,7 +165,7 @@ func appendLines(b *strings.Builder, args []string) {
 	}
 }
 
-func targetHelp(name, path string, target config.Target) string {
+func targetHelp(name, path string, target config.Target, place keep.Place) string {
 	var b strings.Builder
 	appendQuoted := func(args []string) {
 		for _, arg := range args {
@@ -142,6 +183,14 @@ func targetHelp(name, path string, target config.Target) string {
 	if len(target.Output) > 0 {
 		b.WriteString("output")
 		appendQuoted(target.Output)
+	}
+	if target.Keep != nil {
+		b.WriteString("keep find")
+		appendQuoted(target.Keep.Find)
+		b.WriteString("keep args")
+		appendQuoted(target.Keep.Args)
+		b.WriteString("keep file")
+		appendQuoted([]string{place.File, place.Folder})
 	}
 	for _, flag := range slices.Sorted(maps.Keys(target.Flags)) {
 		b.WriteString("flag ")

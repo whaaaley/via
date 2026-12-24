@@ -159,6 +159,10 @@ FILES
     $XDG_CONFIG_HOME/via/via.toml
         Read when ./via.toml is absent; XDG_CONFIG_HOME defaults to
         ~/.config, and via skips this file when HOME is unset too.
+    $XDG_STATE_HOME/via/keep.toml
+        The values targets with keep gave, by target and folder. Edit
+        it to change or delete one; XDG_STATE_HOME defaults to
+        ~/.local/state.
 ```
 
 ## What it does
@@ -237,7 +241,6 @@ Choose just or Task when a project's commands depend on each other or need shell
   A `{}` needs none of the shell's `$` syntax, and its presence alone tells via that the flag takes a value.
 - **`just`, `mise`, and `go-task`**: task runners wrap commands through shell recipes.
   Via runs no shell: a table in `via.toml` says which arguments each flag becomes.
-- **[TOML](https://toml.io/)**: the format of `via.toml`, chosen for its readable tables and arrays, and because via can refuse any key it does not know.
 
 ## Project structure
 
@@ -246,9 +249,12 @@ main.go                       entry point: sets runtime limits, then runs src/cl
 src/
   cli/                        via's own options, the usage page, --dry-run and refusals
   config/                     finds, decodes and validates via.toml
+  keep/                       holds one value for each target and folder, in a file
   paths/                      joins paths without losing a symlink before a ..
   resolve/                    turns a target and shared flags into the final argv
-  run/                        replaces via with the target, or runs it as a child on Windows or beside its filter
+  run/                        replaces via with the target, or runs it as a child on Windows, beside its filter, or to read a value to keep
+lib/                          packages that know nothing of the tool that uses them
+  filelock/                   turns between commands that change one file, the same in via, parity and countersign
 examples/                     ready-to-copy via.toml files and their jq filters
 docs/
   reference.md                the full via.toml format and every refusal

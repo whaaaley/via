@@ -56,4 +56,8 @@ FILES
     $XDG_CONFIG_HOME/via/via.toml
         Read when ./via.toml is absent; XDG_CONFIG_HOME defaults to
         ~/.config, and via skips this file when HOME is unset too.
+    $XDG_STATE_HOME/via/keep.toml
+        The values targets with keep gave, by target and folder. Edit
+        it to change or delete one; XDG_STATE_HOME defaults to
+        ~/.local/state.
 `

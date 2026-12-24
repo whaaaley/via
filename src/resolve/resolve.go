@@ -36,6 +36,18 @@ func IsValue(mapping []string) bool {
 	return slices.ContainsFunc(mapping, func(element string) bool { return strings.Contains(element, "{}") })
 }
 
+// Kept returns the target with the kept value's arguments after its own, or as it is when no value is kept.
+func Kept(target config.Target, value string) config.Target {
+	if target.Keep == nil || value == "" {
+		return target
+	}
+	target.Argv = slices.Clone(target.Argv)
+	for _, arg := range target.Keep.Args {
+		target.Argv = append(target.Argv, strings.ReplaceAll(arg, "{}", value))
+	}
+	return target
+}
+
 func Argv(target config.Target, name string, args []string) ([]string, error) {
 	argv := make([]string, len(target.Argv), len(target.Argv)+len(args))
 	copy(argv, target.Argv)

@@ -25,8 +25,12 @@ A line break inside either line is written as `\n` or `\r`, so a refusal never p
 - a flag the target does not map, or a short flag or bare word before the separator: `via: target <name> has no flag <arg>`;
 - a value flag with no value after the flag: `via: flag --<flag> needs a value`;
 - a value given to a boolean flag: `via: flag --<flag> takes no value`;
-- a target or filter executable not found on `PATH` or not runnable: `via: cannot run <executable>: <reason>`;
-- the usage page, `--dry-run` output or target help that cannot be written to `stdout`: `via: cannot write output: <reason>`.
+- a target with `keep` when the current folder cannot be found, or neither `XDG_STATE_HOME` nor `HOME` is set: `via: cannot find the current folder: <reason>` or `via: cannot find where values are kept: <reason>`;
+- a `keep.toml` that cannot be read: `via: cannot read the kept values: <reason>`;
+- a folder for `keep.toml` that cannot be made or locked: `via: cannot keep a value: <reason>`;
+- a value that could not be written after the target ran: `via: <name> ran, but its value was not kept: <reason>`;
+- a target, filter or `keep.find` executable not found on `PATH` or not runnable: `via: cannot run <executable>: <reason>`;
+- the usage page, `--dry-run` output, target help or, for a target with `keep`, the target's own output that cannot be written to `stdout`: `via: cannot write output: <reason>`.
 
 ## The config file
 
@@ -65,6 +69,8 @@ flags.header = ["--header={}"]
 - `flags` maps each shared flag name to the arguments the flag becomes, at least one element.
   A mapping holding `{}` in any element is a value flag; each `{}` is replaced with the value given.
   A mapping with no `{}` is a boolean flag.
+- `keep` is optional and saves a value from one run for the next, as [Keeping a value](#keeping-a-value) covers.
+  It needs both `keep.find`, a command, and `keep.args`, arguments of which at least one holds `{}`.
 - A target name and a flag name are lowercase letters, digits and `-`, starting with a letter.
 - No target may be named `help`, which `via help` reserves.
 - No target may map a flag named `help`, which `<name> --help` reserves.
@@ -81,7 +87,7 @@ flags.header = ["--header={}"]
 - A boolean flag takes no value, so `--flag=value` on a boolean flag is a refusal.
 - Each flag appends its mapped arguments in the order the flags were given, so a flag given twice appends twice.
 - Every argument after the separator is a passthrough argument, appended unchanged after the mapped flags.
-- The final `argv` is the target's base `argv`, then each flag's mapped arguments, then every argument after the separator.
+- The final `argv` is the target's base `argv`, then `keep.args` when a value is kept, then each flag's mapped arguments, then every argument after the separator.
 
 ## Target help
 
@@ -103,6 +109,7 @@ flag quiet boolean "--silent"
 - `target` prints the target name and `config` prints the path the target was read from.
 - `argv` prints the target's base `argv`.
 - When the target sets `output`, an `output` line follows `argv` with each filter argument Go-quoted, as `output "jq" "--unbuffered" "-r" "-f" "filter.jq"` (using the JSON processor `jq`).
+- When the target sets `keep`, `keep find` and `keep args` lines print both lists, and a `keep file` line prints the path of `keep.toml` and the folder the value is listed under.
 - Each `flag` line prints the flag's name, its kind (`value` or `boolean`), and the arguments the flag becomes, one line per flag, sorted by name.
 
 ## Output filter
@@ -160,12 +167,55 @@ flags.prompt = ["-p", "{}"]
 output = ["jq", "-r", "select(.event == \"init\") | .conversation_id"]
 ```
 
+## Keeping a value
+
+A target with `keep` finds a value in what one run prints and gives it to the next run in the same folder:
+
+```toml
+[target.review]
+argv = ["reviewer", "--json"]
+keep.find = ["jq", "-r", ".session_id"]
+keep.args = ["--resume", "{}"]
+```
+
+The first `via review` in a folder runs `reviewer --json`.
+If that prints `{"session_id": "a1"}`, the next one there runs `reviewer --json --resume a1`.
+
+- Via passes the target's `stdout` on as it is printed, and once the target has exited 0, runs `keep.find` with a copy of it as `stdin`.
+  With `output`, `keep.find` still reads what the target printed, not what the filter made of it.
+- The value is the last line `keep.find` prints that is not blank, without the spaces around it.
+- A value found replaces the one kept.
+  When the target or its filter fails, or `keep.find` prints nothing or fails, the value kept stays.
+- `keep.find` runs without a shell in the folder holding `via.toml`, as `output` does, and its `stderr` goes to via's.
+- Each `{}` in `keep.args` is replaced with the value, and the arguments follow the target's base `argv`, before every flag.
+  Until a value is kept, they are left out.
+- `--dry-run` prints them too, and keeps nothing.
+
+The values are in one file, `$XDG_STATE_HOME/via/keep.toml`, where `XDG_STATE_HOME` defaults to `~/.local/state`.
+It has a table for each target, with a line for each folder via ran in:
+
+```toml
+[review]
+"~/work/blog" = "a1"
+"~/work/shop" = "b7"
+```
+
+- To delete or change a value, edit the file.
+  Via keeps the values it finds there, but not comments, when it next writes the file.
+- A folder is listed by its path with symlinks followed, and `~` in place of `HOME`.
+- Runs that end at the same time take turns with the file, so none loses another's value.
+  When two runs of one target in one folder overlap, the last to end decides the value.
+- The file is readable by you alone, but is plain text, so keep no password in it.
+
+A target with `keep` never replaces via, which stays to read the output, so `stdout` is a pipe rather than the terminal, and signals are handled as [Output filter](#output-filter) describes.
+Via holds the whole output in memory until the target exits.
+
 ## Running the target
 
 Via runs the resolved `argv` directly, with the target reading via's `stdin` and writing via's `stdout` and `stderr`, and exits with the target's exit status.
 See [Output filter](#output-filter) and [Exit codes and refusals](#exit-codes-and-refusals) for how `output` filters and signals affect the exit status.
 
-On Linux, macOS and other Unix systems, a target without `output` replaces via: the target keeps via's process id, and no via process stays behind it.
+On Linux, macOS and other Unix systems, a target with neither `output` nor `keep` replaces via: the target keeps via's process id, and no via process stays behind it.
 A signal sent to that process reaches the target itself, and `SIGINT` or `SIGHUP` stays ignored when via was started ignoring that signal, as `nohup` does with `SIGHUP`.
 When a signal ends the target, the process ends by that signal, which a shell reports as 128 plus the signal number.
 Windows cannot replace a process, so there via runs the target as a child and exits with its status.

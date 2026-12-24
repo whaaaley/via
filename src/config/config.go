@@ -19,6 +19,13 @@ type Target struct {
 	Argv   []string            `toml:"argv"`
 	Output []string            `toml:"output"`
 	Flags  map[string][]string `toml:"flags"`
+	Keep   *Keep               `toml:"keep"`
+}
+
+// Keep says how a value is found in the target's output, and how the next run is given it.
+type Keep struct {
+	Find []string `toml:"find"`
+	Args []string `toml:"args"`
 }
 
 type Config struct {
@@ -121,8 +128,14 @@ func checkCase(data []byte) error {
 	for name, value := range targets {
 		target, _ := value.(map[string]any)
 		for key := range target {
-			if key != "argv" && key != "output" && key != "flags" {
+			if key != "argv" && key != "output" && key != "flags" && key != "keep" {
 				unknown = append(unknown, "target."+name+"."+key)
+			}
+		}
+		keep, _ := target["keep"].(map[string]any)
+		for key := range keep {
+			if key != "find" && key != "args" {
+				unknown = append(unknown, "target."+name+".keep."+key)
 			}
 		}
 	}
@@ -160,6 +173,14 @@ func checkTarget(target string, spec Target) error {
 	}
 	if spec.Output != nil && (len(spec.Output) == 0 || spec.Output[0] == "") {
 		return fmt.Errorf("target %s needs a non-empty output that starts with an executable", target)
+	}
+	if spec.Keep != nil {
+		if len(spec.Keep.Find) == 0 || spec.Keep.Find[0] == "" {
+			return fmt.Errorf("target %s needs a non-empty keep.find that starts with an executable", target)
+		}
+		if !slices.ContainsFunc(spec.Keep.Args, func(arg string) bool { return strings.Contains(arg, "{}") }) {
+			return fmt.Errorf("target %s needs a keep.args with {} where the kept value goes", target)
+		}
 	}
 	return first(spec.Flags, func(flag string, mapping []string) error {
 		if !ValidName(flag) {
