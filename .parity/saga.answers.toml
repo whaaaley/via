@@ -243,6 +243,12 @@ behavior = "which local files git leaves out, and which scripts the project runs
 why = "saga tries its window program on Windows with this script; via has no window."
 verdict = "project"
 behavior = "saga ships a Windows window that runs saga inside WSL; via is a command that runs on Windows itself."
+[files."scripts/compare.py"]
+
+[[files."scripts/compare.py".file]]
+why = "The script measures saga against other workflow runners for its docs; no other project makes that comparison."
+verdict = "project"
+behavior = "via times itself in its own benchmark script"
 [files."scripts/compared"]
 
 [[files."scripts/compared".file]]
@@ -298,10 +304,20 @@ why = "saga counts the two programs it ships and names each one; via ships one p
 verdict = "project"
 behavior = "via's size chart shows one bar for the project"
 
+[[files."scripts/loc.sh".24fd9328f75e]]
+why = "saga compares itself with a Python project, so its count leaves out # comments in .py files; via compares with none."
+verdict = "project"
+behavior = "via's size chart counts no Python"
+
 [[files."scripts/loc.sh".2b4e725c7bf3]]
 why = "saga counts the two programs it ships and names each one; via ships one program, named by its repository."
 verdict = "project"
 behavior = "via's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".455dca3e420a]]
+why = "saga compares itself with a Python project, so its count leaves out # comments in .py files; via compares with none."
+verdict = "project"
+behavior = "via's size chart counts no Python"
 
 [[files."scripts/loc.sh".53beb49663eb]]
 why = "saga counts the two programs it ships and names each one; via ships one program, named by its repository."
@@ -323,12 +339,12 @@ why = "saga counts the two programs it ships and names each one; via ships one p
 verdict = "project"
 behavior = "via's size chart shows one bar for the project"
 
-[[files."scripts/loc.sh".c64348b84910]]
-why = "saga counts the two programs it ships and names each one; via ships one program, named by its repository."
+[[files."scripts/loc.sh".8dd3d411f4c0]]
+why = "Line 3 names each project's own code and the tools it is compared with."
 verdict = "project"
-behavior = "via's size chart shows one bar for the project"
+behavior = "via's size chart shows via and the tools it is compared with"
 
-[[files."scripts/loc.sh".c78965eb78f3]]
+[[files."scripts/loc.sh".c64348b84910]]
 why = "saga counts the two programs it ships and names each one; via ships one program, named by its repository."
 verdict = "project"
 behavior = "via's size chart shows one bar for the project"
