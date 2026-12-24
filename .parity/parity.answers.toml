@@ -16,12 +16,6 @@ behavior = "via's CI runs via's own checks"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".hooks/post-commit"]
-
-[[files.".hooks/post-commit".file]]
-why = "parity alone keeps a post-commit that reruns its own check."
-verdict = "project"
-behavior = "via runs no post-commit hook"
 [files."docs/benchmarks.md"]
 
 [[files."docs/benchmarks.md".0369821d0c45]]
