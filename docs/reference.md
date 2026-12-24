@@ -26,6 +26,7 @@ A line break inside either line is written as `\n` or `\r`, so a refusal never p
 - a value flag with no value after the flag: `via: flag --<flag> needs a value`;
 - a value given to a boolean flag: `via: flag --<flag> takes no value`;
 - a target with `keep` when the current folder cannot be found, or neither `XDG_STATE_HOME` nor `HOME` is set: `via: cannot find the current folder: <reason>` or `via: cannot find where values are kept: <reason>`;
+- a target with `keep` run in a folder whose path is not UTF-8: `via: <name> cannot keep a value for <folder>: its path is not UTF-8, which keep.toml needs`;
 - a `keep.toml` that cannot be read: `via: cannot read the kept values: <reason>`;
 - a folder for `keep.toml` that cannot be made or locked: `via: cannot keep a value: <reason>`;
 - a value that could not be written after the target ran: `via: <name> ran, but its value was not kept: <reason>`;

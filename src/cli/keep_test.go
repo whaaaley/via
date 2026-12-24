@@ -96,6 +96,15 @@ func TestKeep(t *testing.T) {
 		}
 	})
 
+	t.Run("says to use another folder when the path is not UTF-8", func(t *testing.T) {
+		k := setup(t)
+		config := filepath.Join(k.dir, "via.toml")
+		k.dir = "/\xff"
+		if got, argv := k.via("--config", config, "tool"); got.code != 2 || argv != nil || !strings.Contains(got.stderr, "\nnext: run via in a folder whose path is UTF-8\n") {
+			t.Fatalf("exit %d, argv %q, stderr %q", got.code, argv, got.stderr)
+		}
+	})
+
 	t.Run("refuses kept values it cannot read", func(t *testing.T) {
 		k := setup(t)
 		os.Mkdir(filepath.Join(k.state, "via"), 0o700)

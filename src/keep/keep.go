@@ -22,6 +22,9 @@ import (
 
 const header = "# What via keeps for each target, by folder. Delete a line to forget its value.\n"
 
+// ErrNotText says a folder's path cannot be written in the file.
+var ErrNotText = errors.New("its path is not UTF-8, which keep.toml needs")
+
 // Place says where one value is kept.
 type Place struct {
 	File   string
@@ -41,7 +44,7 @@ func Find(dir, target string, getenv func(string) string) (Place, error) {
 	}
 	folder := short(real(dir), real(home))
 	if !utf8.ValidString(folder) {
-		return Place{}, fmt.Errorf("the path of the current folder is not UTF-8, which keep.toml needs: %q", folder)
+		return Place{}, ErrNotText
 	}
 	return Place{File: filepath.Join(state, "via", "keep.toml"), Target: target, Folder: folder}, nil
 }

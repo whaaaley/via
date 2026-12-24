@@ -1,6 +1,7 @@
 package keep
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -55,8 +56,8 @@ func TestSet(t *testing.T) {
 			t.Fatal("Set gave no error")
 		}
 		expect(t, p, "")
-		if got, err := Find("/\xff", "a", func(string) string { return "/" }); err == nil {
-			t.Fatalf("Find = %+v; want an error", got)
+		if got, err := Find("/\xff", "a", func(string) string { return "/" }); !errors.Is(err, ErrNotText) {
+			t.Fatalf("Find = %+v, %v; want ErrNotText", got, err)
 		}
 	})
 

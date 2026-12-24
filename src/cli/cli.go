@@ -87,7 +87,9 @@ func Run(args []string, env Env) int {
 		if err != nil {
 			return refuse(env, "via: cannot find the current folder: "+err.Error(), "change to a folder that exists, since "+name+" keeps a value for each folder")
 		}
-		if place, err = keep.Find(dir, name, env.Getenv); err != nil {
+		if place, err = keep.Find(dir, name, env.Getenv); errors.Is(err, keep.ErrNotText) {
+			return refuse(env, "via: "+name+" cannot keep a value for "+strconv.Quote(dir)+": "+err.Error(), "run via in a folder whose path is UTF-8")
+		} else if err != nil {
 			return refuse(env, "via: cannot find where values are kept: "+err.Error(), "set HOME or XDG_STATE_HOME, then run via again")
 		}
 	}
