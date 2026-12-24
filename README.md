@@ -200,18 +200,20 @@ via --config examples/search.toml grep --ignore-case -- argv src
 
 ### Time
 
-<img src="results-time.svg" width="100%" alt="Time of via, just and Task to run one grep">
+<img src="results-time.svg" width="100%" alt="Time of via and a shell wrapper to run one grep">
 
-Each tool turns the same two flags into arguments for `grep`, runs it on a three-line file and prints the same lines, 200 times in turn.
+The shell wrapper is [bench/wrapper.sh](bench/wrapper.sh), a script that translates the same flags by hand, run here by dash.
+Each turns the same two flags into arguments for `grep`, runs it on a three-line file and prints the same lines, 200 times in turn.
 Time is the wall time of one whole run, `grep` included.
-The median is 2.9 ms for via, 4.4 ms for just and 37.5 ms for Task, measured on a busy machine at a load of 13, so the gaps matter more than the exact figures.
+The median is 2.1 ms for via and 1.2 ms for the wrapper, so via costs about a millisecond more on each run.
+Both were measured on a busy machine, at a load of 19, so the gap matters more than the exact figures.
 
 ### Memory
 
-<img src="results-memory.svg" width="100%" alt="Peak memory of via, just and Task running one grep">
+<img src="results-memory.svg" width="100%" alt="Peak memory of via and a shell wrapper running one grep">
 
 Memory is the peak of the largest process in one run, `grep` included, not the sum of a tool and its children.
-via and just need about the same, and Task needs several times more.
+The median is 4.0 MiB for via and 1.9 MiB for the wrapper.
 
 ### Size
 
