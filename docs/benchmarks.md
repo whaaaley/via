@@ -26,9 +26,10 @@ BENCH_RUNS=200 scripts/bench
 It writes `results.json`, `results-time.svg` and `results-memory.svg`, and needs GNU time, which macOS names `gtime`.
 Each round runs the two in turn, first to time them and then again under GNU time to read the peak memory of their largest process, and the first three rounds are not counted.
 Every run must print the same lines from `grep`, or the benchmark stops.
-It runs `examples/search.toml` against the same target in the wrapper, which `/bin/sh` runs; `results.json` names that shell.
+Via reads its target from `examples/search.toml`, and the wrapper holds the same target in its own code.
+`/bin/sh` runs the wrapper, and `results.json` names which shell that is.
 
-It refuses to start while the one-minute load is above 1.5, unless `BENCH_ANY_LOAD=1` is set; `results.json` records the load.
+`scripts/bench` refuses to start while the one-minute load average is above 1.5, unless `BENCH_ANY_LOAD=1` is set; `results.json` records the load.
 
-`scripts/compared` tries the rows of the README's comparison table that a command can show, on the targets in `bench/via.toml` and `bench/wrapper.sh`.
+`scripts/compared` tests each row of the README's comparison table that a command can show, on the targets in `bench/via.toml` and `bench/wrapper.sh`.
 It prints each command that behaves another way, and exits 1 when there is one.

@@ -17,6 +17,9 @@ DESCRIPTION
     a flag.
     When the target sets output, via pipes the target's stdout
     through that filter command and writes the filter's stdout.
+    When the target sets keep, via saves a value from what the
+    target prints and gives it to the target's next run in the same
+    folder.
 
 OPTIONS
     --config <path>
@@ -57,7 +60,7 @@ FILES
         Read when ./via.toml is absent; XDG_CONFIG_HOME defaults to
         ~/.config, and via skips this file when HOME is unset too.
     $XDG_STATE_HOME/via/keep.toml
-        The values targets with keep gave, by target and folder. Edit
-        it to change or delete one; XDG_STATE_HOME defaults to
+        The values kept for later runs, by target and folder. Edit it
+        to change or delete one; XDG_STATE_HOME defaults to
         ~/.local/state.
 `

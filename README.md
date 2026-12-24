@@ -21,10 +21,11 @@ via wget --quiet --out page.html -- https://example.com
 # runs: wget --quiet --output-document=page.html https://example.com
 ```
 
-The commands and what each flag becomes stand in a [TOML](https://toml.io/) file, `via.toml`, which the [quick start](#quick-start) writes.
+A [TOML](https://toml.io/) file named `via.toml` holds the commands and what each flag becomes.
+The [quick start](#quick-start) shows how to write one.
 
-Via knows nothing about any tool: every target, flag and argument comes from `via.toml`.
-Via starts each target directly through the operating system rather than through a shell, so no argument is split on spaces, expanded as a variable or re-quoted on the way to the target.
+Via has no built-in knowledge of any tool: every command, flag and argument comes from `via.toml`.
+Via starts each command directly through the operating system rather than through a shell, so no argument is split on spaces, expanded as a variable or re-quoted on the way.
 
 ## Quick start
 
@@ -38,7 +39,7 @@ Via is a single Go program.
    go install github.com/whaaaley/via@latest
    ```
 
-2. `go install` places the `via` binary in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH` (the system executable search path).
+2. `go install` places the `via` binary in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH` (the list of folders your shell searches for commands).
    To verify the installation, run `via --version`.
 
 ### First run
@@ -89,16 +90,16 @@ A target can also filter what its command prints, and keep a value from one run 
 ## Background
 
 A script or program that runs several similar tools, such as downloaders or coding agents, often needs one set of flags across all of them.
-The usual ways to get there each fall short:
+The usual ways to do this each have a limit:
 
 - **A shell alias** only puts fixed words in front, so it cannot turn `--out page.html` into `--output page.html` for `curl` and `--output-document=page.html` for `wget`.
-- **A shell script** can translate flags, but every wrapped tool needs its own flag parser, quoting rules and `--` forwarding.
-  Filtering output takes more pipeline plumbing to keep the target's exit status.
-  [Compared with other tools](#compared-with-other-tools) puts such a script beside via.
+- **A shell script** can translate flags, but you write the code for each tool's flags, for quoting and for passing on the arguments after `--`.
+  Filtering a tool's output takes more code, since a pipeline exits with the filter's status, not the tool's, unless the script says otherwise.
+  [Compared with other tools](#compared-with-other-tools) compares such a script with via.
 
 Via replaces that per-tool shell code with data: one `via.toml` declares every target's base arguments, flag translations and optional output filter.
 
-Every target then gets the same parser and runs directly, without a shell.
+Via reads every target's flags in the same way and runs each target directly, without a shell.
 `--dry-run` prints a command without running it, and `<name> --help` prints a target's flags.
 
 ## Usage
@@ -123,6 +124,9 @@ DESCRIPTION
     a flag.
     When the target sets output, via pipes the target's stdout
     through that filter command and writes the filter's stdout.
+    When the target sets keep, via saves a value from what the
+    target prints and gives it to the target's next run in the same
+    folder.
 
 OPTIONS
     --config <path>
@@ -163,8 +167,8 @@ FILES
         Read when ./via.toml is absent; XDG_CONFIG_HOME defaults to
         ~/.config, and via skips this file when HOME is unset too.
     $XDG_STATE_HOME/via/keep.toml
-        The values targets with keep gave, by target and folder. Edit
-        it to change or delete one; XDG_STATE_HOME defaults to
+        The values kept for later runs, by target and folder. Edit it
+        to change or delete one; XDG_STATE_HOME defaults to
         ~/.local/state.
 ```
 
@@ -182,7 +186,7 @@ Via finds `via.toml`, resolves the target's `argv` from the given flags, and run
 ## Examples
 
 The [examples/](examples/) folder holds configurations to copy from.
-Each one works in place with `--config` once the commands it names are installed:
+Each one works unchanged, passed with `--config`, once the commands it names are installed:
 
 - [examples/http.toml](examples/http.toml) gives `curl` and `wget` one set of download flags.
 - [examples/search.toml](examples/search.toml) gives `rg` (ripgrep) and `grep` one set of search flags.
@@ -203,16 +207,18 @@ via --config examples/search.toml grep --ignore-case -- argv src
 <img src="results-time.svg" width="100%" alt="Time of via and a shell wrapper to run one grep">
 
 The shell wrapper is [bench/wrapper.sh](bench/wrapper.sh), a script that translates the same flags by hand, run here by dash.
-Each turns the same two flags into arguments for `grep`, runs it on a three-line file and prints the same lines, 200 times in turn.
+Via and the wrapper each turn the same two flags into arguments for `grep`, run it on a three-line file and print the same lines.
+They take turns, for 200 runs each.
 Time is the wall time of one whole run, `grep` included.
 The median is 2.1 ms for via and 1.2 ms for the wrapper, so via costs about a millisecond more on each run.
-Both were measured on a busy machine, at a load of 19, so the gap matters more than the exact figures.
+Both were measured on a busy machine, with a load average of 19, meaning about 19 programs were running or waiting to run.
+On a quiet machine both would be faster, so compare the two figures rather than relying on either one.
 
 ### Memory
 
 <img src="results-memory.svg" width="100%" alt="Peak memory of via and a shell wrapper running one grep">
 
-Memory is the peak of the largest process in one run, `grep` included, not the sum of a tool and its children.
+Memory is the peak of the largest process in one run, `grep` included, not the sum of every process in the run.
 The median is 4.0 MiB for via and 1.9 MiB for the wrapper.
 
 ### Size
@@ -226,7 +232,7 @@ Skate is much smaller, since a database library does most of its work and the ch
 ## Compared with other tools
 
 The usual way to give several commands one set of flags is a shell script written by hand.
-[bench/wrapper.sh](bench/wrapper.sh) is one, written with the same care, and `scripts/compared` tries the rows that a command can show on both:
+[bench/wrapper.sh](bench/wrapper.sh) is one, and `scripts/compared` runs both to test each row that a command can show:
 
 | | via | A shell wrapper |
 |---|---|---|
@@ -276,17 +282,17 @@ src/
   cli/                        via's own options, the usage page, --dry-run and refusals
   config/                     finds, decodes and validates via.toml
   keep/                       holds one value for each target and folder, in a file
-  paths/                      joins paths without losing a symlink before a ..
+  paths/                      joins paths so that a .. after a symlink leads where the system would take it
   resolve/                    turns a target and shared flags into the final argv
-  run/                        replaces via with the target, or runs it as a child on Windows, beside its filter, or to read a value to keep
-lib/                          packages that know nothing of the tool that uses them
-  filelock/                   turns between commands that change one file, the same in via, parity and countersign
+  run/                        starts the target: in via's place, or as a child process on Windows and when the target has a filter or keeps a value
+lib/                          packages that use none of via's own code
+  filelock/                   makes commands that change one file wait for each other; parity and countersign hold the same code
 examples/                     ready-to-copy via.toml files and their jq filters
 docs/
   reference.md                the full via.toml format and every refusal
   benchmarks.md               running the Go benchmarks and the comparison
   performance.md              what keeps via fast
-bench/                        the program scripts/bench times via and a shell wrapper with, and the targets each one runs
+bench/                        the program scripts/bench measures with, the shell wrapper, and the via.toml scripts/compared uses
 SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
@@ -299,7 +305,7 @@ results-memory.svg            the memory chart above
 results.json                  the figures behind the time and memory charts
 scripts/
   bench                       times via against the shell wrapper in bench/
-  compared                    tries the rows of the comparison table that a command can show
+  compared                    tests each row of the comparison table that a command can show, on via and on the wrapper
   check                       runs the lint, test, rule and github checks
   loc.sh                      draws results-size.svg, the lines-of-code chart
 .github/
@@ -322,7 +328,9 @@ Run each check from the repository's root:
 
 ## Releases
 
-Each push to `main` runs `.github/workflows/release.yaml`, which releases via with [cadence](https://github.com/whaaaley/cadence), at the version the workflow pins, once the checks pass.
+Each push to `main` runs `.github/workflows/release.yaml`.
+Once the checks pass, it releases via with [cadence](https://github.com/whaaaley/cadence), a separate tool that numbers and publishes releases.
+The workflow names the version of cadence to run.
 cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
 
 ## Code style

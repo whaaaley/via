@@ -7,7 +7,7 @@ Read [docs/reference.md](docs/reference.md) for the `via.toml` schema, config lo
 Via refuses any unknown key, bad name, empty `argv`, empty `output`, or empty `flags.<name>` mapping
 
 Run `via <name> --help` to inspect a target's config path, `argv`, optional `output`, and sorted flag mappings before calling or editing that target
-Target help prints every path and argument Go-quoted and exits 0 without running the target, while `--help` after `--` stays a passthrough argument and `--help` beside other flags is refused
+Target help prints every path and argument Go-quoted and exits 0 without running the target, while `--help` after `--` goes to the target unchanged and `--help` beside other flags is refused
 
 Run `via --dry-run <name> [flags...] [-- <arg>...]` before running a new target or flag mapping
 Dry run prints the resolved target `argv` one argument per line, followed by `|` and the `output` filter `argv` when set, so a wrong mapping shows before the target runs

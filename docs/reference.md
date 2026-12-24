@@ -2,13 +2,19 @@
 
 [Back to the README](../README.md)
 
-The full `via.toml` format and behavior.
+This page states the whole `via.toml` format and how via behaves.
+
+- A target is a command that `via.toml` names.
+- A filter is a second command, set by a target's `output`, that rewrites what the target prints.
+- A refusal is via saying on `stderr`, its error output, why it could not do what was asked, and exiting 2.
 
 ## Exit codes and refusals
 
 - `0`: `help`, `--help`, `<name> --help`, `--dry-run`, or a target (and filter, when set) that exited 0.
-- `2`: via refused to run (printing a reason line and `next:` line on `stderr` if it can be written), or the target (or a failing filter after a zero target exit) itself exited 2.
-- Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process (as a shell reports it when the target replaced via).
+- `2`: via refused, and printed a reason line and a `next:` line on `stderr` if it can be written.
+  A target that exits 2 also gives 2, and so does a filter that exits 2 after its target exited 0.
+- Any other code: the target's exit status, or the filter's exit status when the target exited 0 and the filter failed, or 128 plus the signal number when a signal ended the process.
+  When the target replaced via, it is the shell that reports a signal as that number, as [Running the target](#running-the-target) explains.
 
 Via writes every refusal to stderr, if stderr can be written, as one reason line, either the usage line or a line starting `via: `, followed by a `next:` line saying what to fix, and exits 2.
 Via still exits 2 when stderr cannot be written, such as a pipe whose reading end is closed, but those lines are then lost.
@@ -127,7 +133,8 @@ The filter runs with its working directory set to the folder holding `via.toml`,
 - Via waits for both processes to exit before returning.
 - If the target exits non-zero or is ended by a signal, via exits with the target's status (`128` plus the signal number for a signal), regardless of the filter's status.
 - If the target exits 0 and the filter exits non-zero or is ended by a signal, via exits with the filter's status (`128` plus the signal number for a signal).
-- While either process runs, via stays running through `SIGINT`, `SIGTERM` and `SIGHUP`, leaving `SIGINT` or `SIGHUP` ignored when it was started ignoring that signal, as `nohup` does with `SIGHUP`.
+- `SIGINT`, `SIGTERM` and `SIGHUP` do not end via while either process runs.
+  If via was started with `SIGINT` or `SIGHUP` ignored, as `nohup` does with `SIGHUP`, that signal stays ignored.
   Via passes `SIGTERM` and `SIGHUP` on to the target, but not `SIGINT`, because Ctrl-C in a terminal already sends `SIGINT` to the target.
   A signal that arrives while the target is starting, `SIGINT` included, is sent to the target once it has started, and one that arrives as the target exits can be lost, so send it again if the filter keeps running.
   Once the target has exited, via passes those two signals to the filter instead.
@@ -137,7 +144,7 @@ The filter runs with its working directory set to the folder holding `via.toml`,
 - With `--dry-run`, when a target sets `output`, via prints the target `argv` one argument per line, a line holding `|`, and the filter `argv` one argument per line.
 - `--dry-run` prints an argument that holds a line break, starts with a double quote or is a lone `|` as a double-quoted string with Go's escapes, as target help does, so every line is one argument.
 
-With `output`, two tools that stream different JSON event shapes (such as the coding-agent CLIs `agy` and `codex`) can pipe through `jq` to emit the same normalized lines:
+With `output`, two tools that print different JSON, such as the coding agents `agy` and `codex`, can each be filtered by `jq` to print the same lines:
 
 ```toml
 version = 1
@@ -208,10 +215,12 @@ It has a table for each target, with a line for each folder via ran in:
 - A folder is listed by its path with symlinks followed, and `~` in place of `HOME`.
 - Runs that end at the same time take turns with the file, so none loses another's value.
   When two runs of one target in one folder overlap, the last to end decides the value.
-- The file is UTF-8, so via refuses to run a target with `keep` in a folder whose path is not, and to keep a value that is not.
+- The file holds only UTF-8 text.
+  Via refuses to run a target with `keep` in a folder whose path is not UTF-8, and refuses to keep a value that is not UTF-8.
 - The file is readable by you alone, but is plain text, so keep no password in it.
 
-A target with `keep` never replaces via, which stays to read the output, so `stdout` is a pipe rather than the terminal, and signals are handled as [Output filter](#output-filter) describes.
+Via stays running beside a target with `keep`, to read its output.
+The target's `stdout` is therefore a pipe rather than the terminal, and via handles signals as [Output filter](#output-filter) describes.
 Via holds the whole output in memory until the target exits, and reads all of it even when its own reader or the filter stops early, as `head` does, so a value printed last is still found.
 
 ## Running the target
