@@ -22,7 +22,7 @@ via wget --quiet --out page.html -- https://example.com
 ```
 
 A [TOML](https://toml.io/) file named `via.toml` holds the commands and what each flag becomes.
-The [quick start](#quick-start) shows how to write one.
+The [quick start](#quick-start) writes one.
 
 Via has no built-in knowledge of any tool: every command, flag and argument comes from `via.toml`.
 Via starts each command directly through the operating system rather than through a shell, so no argument is split on spaces, expanded as a variable or re-quoted on the way.
@@ -248,7 +248,7 @@ Choose a script when a command needs logic of its own, or when there is only one
 
 [Skate](https://github.com/charmbracelet/skate) saves values from the command line, and a target's `keep` does part of the same job.
 Via saves and reuses values like Skate, in a file you can read, with no script.
-This table is taken from the code and README of Skate v1.1.0:
+This table is taken from the code and README of Skate, as they are at v1.1.0:
 
 | | via | Skate |
 |---|---|---|
@@ -296,6 +296,7 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
 .hooks/                       the maintainer's Git hooks, which need tools via does not ship
 .parity/                      which files via keeps in step with its sibling projects, and why each remaining difference stays
+countersign.toml              the checks, hooks, workflows and rules only the maintainer may approve changes to
 .gitattributes                checks every text file out with LF line endings, on every platform
 results-size.svg              the lines-of-code chart above
 results-time.svg              the time chart above
