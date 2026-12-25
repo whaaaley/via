@@ -1,30 +1,28 @@
 [files]
 [files.".canon/scripts.toml"]
 
-[[files.".canon/scripts.toml".10eecc829aaf]]
+[[files.".canon/scripts.toml".2709a9d1b982]]
 why = "via's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
 verdict = "project"
-behavior = "via's workflows set up Go through .github/actions/go; saga's set up Rust."
+behavior = "via's workflows set up Go with actions/setup-go; saga's set up Rust."
 
-[[files.".canon/scripts.toml".98e164d56009]]
+[[files.".canon/scripts.toml".45ffb4eade10]]
 why = "via's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
 verdict = "project"
-behavior = "via's workflows set up Go through .github/actions/go; saga's set up Rust."
-[files.".github/actions/go/action.yaml"]
+behavior = "via's workflows set up Go with actions/setup-go; saga's set up Rust."
 
-[[files.".github/actions/go/action.yaml".file]]
-why = "This action keeps Go's build and test results between runs, where saga keeps Rust's with a cache step and scripts/tests.py."
+[[files.".canon/scripts.toml".a624bbf9bbf9]]
+why = "via's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
 verdict = "project"
-behavior = "go test reuses a result only while the files it read keep their times; saga's own script compares their content."
-[files.".github/actions/go/times.sh"]
+behavior = "via's workflows set up Go with actions/setup-go; saga's set up Rust."
 
-[[files.".github/actions/go/times.sh".file]]
-why = "This action keeps Go's build and test results between runs, where saga keeps Rust's with a cache step and scripts/tests.py."
+[[files.".canon/scripts.toml".ffaec53e3f78]]
+why = "via's .github also holds the shared action that sets up Go; saga is a Rust workspace and has none."
 verdict = "project"
-behavior = "go test reuses a result only while the files it read keep their times; saga's own script compares their content."
+behavior = "via's workflows set up Go with actions/setup-go; saga's set up Rust."
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".4d36580325d6]]
+[[files.".github/workflows/check.yaml".6c2fc8bf7d37]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
@@ -39,10 +37,10 @@ why = "Each project's CI runs its own checks and builds; via, canon and treescan
 verdict = "project"
 behavior = "which checks each project's CI runs"
 
-[[files.".github/workflows/check.yaml".eaa4851e127c]]
-why = "saga's CI sets up Rust and its window's libraries, where via's sets up Go and runs via's own checks."
+[[files.".github/workflows/check.yaml".bcb368fac4f1]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
-behavior = "which language and checks via's CI runs"
+behavior = "which checks each project's CI runs"
 
 [[files.".github/workflows/check.yaml".ef98cff0a296]]
 why = "saga's CI sets up Rust and its window's libraries, where via's sets up Go and runs via's own checks."
@@ -65,12 +63,6 @@ behavior = "via's release carries no files"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".parity/_shared.toml"]
-
-[[files.".parity/_shared.toml".e8f78234e7ea]]
-why = "via compares the action that sets up Go with the other Go projects, and saga, a Rust workspace, has none."
-verdict = "project"
-behavior = "via's workflows set up Go through .github/actions/go; saga's set up Rust."
 [files."AGENTS.md"]
 
 [[files."AGENTS.md".7585cb846a01]]
@@ -255,12 +247,6 @@ behavior = "via times itself in its own benchmark script"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files."scripts/dev/align-icons.py"]
-
-[[files."scripts/dev/align-icons.py".file]]
-why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
-verdict = "project"
-behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/dev/capture"]
 
 [[files."scripts/dev/capture".file]]
@@ -344,12 +330,12 @@ why = "saga counts the two programs it ships and names each one; via ships one p
 verdict = "project"
 behavior = "via's size chart shows one bar for the project"
 
-[[files."scripts/loc.sh".d3c579887b22]]
-why = "Line 3 names each project's own code and the tools it is compared with."
-verdict = "project"
-behavior = "which code each project's size chart counts"
-
 [[files."scripts/loc.sh".def231592b45]]
+why = "saga counts the two programs it ships and names each one; via ships one program, named by its repository."
+verdict = "project"
+behavior = "via's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".f4d29135c7e5]]
 why = "saga counts the two programs it ships and names each one; via ships one program, named by its repository."
 verdict = "project"
 behavior = "via's size chart shows one bar for the project"

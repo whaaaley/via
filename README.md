@@ -296,7 +296,7 @@ AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
 .hooks/                       the maintainer's Git hooks, which need tools via does not ship
 .parity/                      which files via keeps in step with its sibling projects, and why each remaining difference stays
-countersign.toml              the checks, hooks, workflows and rules only the maintainer may approve changes to
+countersign.toml              the checks and hooks only the maintainer may approve changes to
 .gitattributes                checks every text file out with LF line endings, on every platform
 results-size.svg              the lines-of-code chart above
 results-time.svg              the time chart above
@@ -307,9 +307,7 @@ scripts/
   compared                    tests each row of the comparison table that a command can show, on via and on the wrapper
   check                       runs the lint, test, rule and github checks
   loc.sh                      draws results-size.svg, the lines-of-code chart
-.github/
-  actions/go/                 sets up Go in a workflow, and keeps its build and test results between runs
-  workflows/                  runs the checks, and releases main once they pass
+.github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
 ```
 
 [canon](https://github.com/whaaaley/canon) is a separate tool that tests the rules in `.canon/` against the files; `scripts/check decisions` runs it.
