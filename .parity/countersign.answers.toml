@@ -12,11 +12,6 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".1a636efd0dc2]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/benchmarks.md".37febd3f5c49]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -28,6 +23,11 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/benchmarks.md".cca08f63c1ca]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".ee18a5f8340c]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -70,22 +70,22 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."scripts/bench"]
 
+[[files."scripts/bench".29de80a3b1b0]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
 [[files."scripts/bench".3334c30d939b]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
-[[files."scripts/bench".35cc39eec369]]
-why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
-verdict = "project"
-behavior = "which programs scripts/bench builds and times"
-
-[[files."scripts/bench".49051ea7b9db]]
-why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
-verdict = "project"
-behavior = "which programs scripts/bench builds and times"
-
 [[files."scripts/bench".657d75ce1b52]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
+[[files."scripts/bench".ae8d01dcbecd]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"

@@ -23,9 +23,9 @@ To compare startup costs, measure a built `via` binary separately.
 BENCH_RUNS=200 scripts/bench
 ```
 
-It writes `results.json`, `results-time.svg` and `results-memory.svg`, and needs GNU time, which macOS names `gtime`.
-Each round runs the two in turn, first to time them and then again under GNU time to read the peak memory of their largest process, and the first three rounds are not counted.
-Every run must print the same lines from `grep`, or the benchmark stops.
+It writes `results.json`, `results-time.svg` and `results-memory.svg`, and needs [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`.
+Both must first print the same lines from `grep`, or the benchmark stops.
+hyperfine then times the two one after the other, and GNU time reads the peak memory of their largest process over as many runs. The first three runs of each are not counted.
 Via reads its target from `examples/search.toml`, and the wrapper holds the same target in its own code.
 `/bin/sh` runs the wrapper, and `results.json` names which shell that is.
 
