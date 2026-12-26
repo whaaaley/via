@@ -40,7 +40,7 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 [files."scripts/bench"]
 
-[[files."scripts/bench".0405dcacf53d]]
+[[files."scripts/bench".0c536e222267]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
@@ -55,7 +55,7 @@ why = "Each project's benchmark times its own command, against the tools closest
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
-[[files."scripts/bench".5d1fe95c6066]]
+[[files."scripts/bench".7506350e9839]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"

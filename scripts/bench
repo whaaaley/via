@@ -17,7 +17,7 @@ work=$(mktemp -d)
 trap 'git worktree remove --force "$work/src" 2>/dev/null; rm -rf "$work"' EXIT
 tag=$(git describe --tags --abbrev=0)
 git worktree add -q --detach "$work/src" "$tag"
-(cd "$work/src" && go build -o "$work/via" .)
+go build -C "$work/src" -o "$work/via" .
 go build -o "$work/bench" ./bench
 cp bench/wrapper.sh "$work"
 cp examples/search.toml "$work/via.toml"

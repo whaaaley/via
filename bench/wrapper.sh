@@ -1,8 +1,18 @@
 #!/bin/sh
 # examples/search.toml written by hand as a shell wrapper, with the targets scripts/compared tries.
 fail() { echo "wrapper: $1" >&2; exit 2; }
+# Whether the first word is one of the rest.
+among() {
+  one=$1
+  shift
+  for other; do [ "$one" != "$other" ] || return 0; done
+  return 1
+}
 target=${1:?usage: wrapper <name> [flags...] [-- <arg>...]}
 shift
+switches='' values=''
+if among "$target" rg grep; then switches='--ignore-case --files' values='--context --include'; fi
+if [ "$target" = show ]; then switches=--quiet values=--out; fi
 
 # Each argument is taken off the front, and what it becomes is put on the end, so nothing is split or quoted again.
 left=$#
@@ -12,33 +22,26 @@ while [ "$left" -gt 0 ]; do
     while [ "$left" -gt 0 ]; do set -- "$@" "$1"; shift; left=$((left - 1)); done
     break
   fi
-  flag=${arg%%=*}
-  case $target$flag in
-    rg--context | grep--context | rg--include | grep--include | show--out)
-      if [ "$flag" != "$arg" ]; then value=${arg#*=}
-      elif [ "$left" -gt 0 ]; then value=$1; shift; left=$((left - 1))
-      else fail "$flag needs a value"; fi ;;
-    rg--ignore-case | grep--ignore-case | rg--files | grep--files | show--quiet)
-      [ "$flag" = "$arg" ] || fail "$flag takes no value" ;;
-    *) fail "$target has no flag $flag" ;;
-  esac
-  case $target$flag in
-    rg--ignore-case | grep--ignore-case) set -- "$@" --ignore-case ;;
-    rg--files | grep--files) set -- "$@" --files-with-matches ;;
-    rg--context) set -- "$@" --context "$value" ;;
-    grep--context) set -- "$@" "--context=$value" ;;
-    rg--include) set -- "$@" --glob "$value" ;;
-    grep--include) set -- "$@" "--include=$value" ;;
-    show--out) set -- "$@" --output "$value" ;;
-    show--quiet) set -- "$@" --silent ;;
-  esac
+  flag=${arg%%=*} value=''
+  if among "$flag" $values; then
+    if [ "$flag" != "$arg" ]; then value=${arg#*=}
+    elif [ "$left" -gt 0 ]; then value=$1; shift; left=$((left - 1))
+    else fail "$flag needs a value"; fi
+  elif among "$flag" $switches; then [ "$flag" = "$arg" ] || fail "$flag takes no value"
+  else fail "$target has no flag $flag"; fi
+
+  if [ "$flag" = --ignore-case ]; then set -- "$@" --ignore-case
+  elif [ "$flag" = --files ]; then set -- "$@" --files-with-matches
+  elif [ "$flag" = --quiet ]; then set -- "$@" --silent
+  elif [ "$flag" = --out ]; then set -- "$@" --output "$value"
+  elif [ "$target" = grep ]; then set -- "$@" "$flag=$value"
+  elif [ "$flag" = --include ]; then set -- "$@" --glob "$value"
+  else set -- "$@" "$flag" "$value"; fi
 done
 
-case $target in
-  rg) exec rg --line-number --no-heading "$@" ;;
-  grep) exec grep --recursive --line-number --extended-regexp --binary-files=without-match "$@" ;;
-  show) exec printf '%s\n' "$@" ;;
-  seven) exit 7 ;;
-  filtered) sh -c 'echo hi; exit 7' | cat ;;
-  *) fail "no target $target" ;;
-esac
+if [ "$target" = rg ]; then exec rg --line-number --no-heading "$@"; fi
+if [ "$target" = grep ]; then exec grep --recursive --line-number --extended-regexp --binary-files=without-match "$@"; fi
+if [ "$target" = show ]; then exec printf '%s\n' "$@"; fi
+if [ "$target" = seven ]; then exit 7; fi
+[ "$target" = filtered ] || fail "no target $target"
+sh -c 'echo hi; exit 7' | cat

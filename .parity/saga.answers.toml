@@ -1,7 +1,29 @@
 [files]
+[files.".canon-shared/go.toml"]
+
+[[files.".canon-shared/go.toml".file]]
+why = "Each language has rules of its own: the seven Go tools share go.toml, and saga, in Rust, takes rust.toml."
+verdict = "project"
+behavior = "which language's rules canon checks"
+[files.".canon-shared/rust.toml"]
+
+[[files.".canon-shared/rust.toml".file]]
+why = "Each language has rules of its own: the seven Go tools share go.toml, and saga, in Rust, takes rust.toml."
+verdict = "project"
+behavior = "which language's rules canon checks"
 [files.".github/workflows/check.yaml"]
 
+[[files.".github/workflows/check.yaml".057065e10403]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
+
 [[files.".github/workflows/check.yaml".1b1568aaf275]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
+
+[[files.".github/workflows/check.yaml".1fb4588abe7a]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
@@ -11,17 +33,22 @@ why = "saga's CI sets up Rust and its window's libraries, where via's sets up Go
 verdict = "project"
 behavior = "which language and checks via's CI runs"
 
+[[files.".github/workflows/check.yaml".7e6adc345acb]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
+
 [[files.".github/workflows/check.yaml".9a6b110c7bed]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
 
-[[files.".github/workflows/check.yaml".b3bf48c11e56]]
+[[files.".github/workflows/check.yaml".9af785008cd4]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
 
-[[files.".github/workflows/check.yaml".bcb368fac4f1]]
+[[files.".github/workflows/check.yaml".a863c32b9eca]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
@@ -30,14 +57,24 @@ behavior = "which checks each project's CI runs"
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
+
+[[files.".github/workflows/check.yaml".e3bbafaa044c]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".4ee3246e1c65]]
+[[files.".github/workflows/release.yaml".402289df6fc7]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "via builds with the Go version its go.mod names"
 
-[[files.".github/workflows/release.yaml".f4069bbb32a9]]
+[[files.".github/workflows/release.yaml".5b6c8e319c97]]
+why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
+verdict = "project"
+behavior = "via builds with the Go version its go.mod names"
+
+[[files.".github/workflows/release.yaml".8a44d7331705]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
 behavior = "via builds with the Go version its go.mod names"
