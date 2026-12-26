@@ -234,7 +234,7 @@ Skate is much smaller, since a database library does most of its work and the ch
 The usual way to give several commands one set of flags is a shell script written by hand.
 [bench/wrapper.sh](bench/wrapper.sh) is one, and `scripts/compared` runs both to test each row that a command can show:
 
-| | via | A shell wrapper |
+| | Via | A shell wrapper |
 |---|---|---|
 | Adding a target or a flag | lines of data in `via.toml` | shell code |
 | An unknown flag | refused | refused, once you write the code for it |
@@ -252,7 +252,7 @@ Choose a script when a command needs logic of its own, or when there is only one
 Via saves and reuses values like Skate, in a file you can read, with no script.
 This table is taken from the code and README of Skate, as they are at v1.1.0:
 
-| | via | Skate |
+| | Via | Skate |
 |---|---|---|
 | Saves a value | from what a command prints | when you run `skate set` |
 | Gives it back | as arguments of the next run | when you run `skate get` |
@@ -296,6 +296,7 @@ bench/                        the program scripts/bench measures with, the shell
 SKILL.md                      rules for coding agents that call via
 AGENTS.md, CLAUDE.md          links to this README, for coding agents
 .canon/                       via's architecture rules, and its rules for docs, scripts and workflows
+.canon-shared/                the canon rules shared word for word with the sibling projects
 .hooks/                       the maintainer's Git hooks, which need tools via does not ship
 .parity/                      which files via keeps in step with its sibling projects, and why each remaining difference stays
 countersign.toml              the checks and hooks only the maintainer may approve changes to
@@ -312,7 +313,7 @@ scripts/
 .github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
 ```
 
-[canon](https://github.com/whaaaley/canon) is a separate tool that tests the rules in `.canon/` against the files; `scripts/check decisions` runs it.
+[Canon](https://github.com/whaaaley/canon) is a separate tool that tests the rules in `.canon/` against the files; `scripts/check decisions` runs it.
 
 ## Testing instructions
 
@@ -330,7 +331,7 @@ Run each check from the repository's root:
 Each push to `main` runs `.github/workflows/release.yaml`.
 Once the checks pass, it releases via with [cadence](https://github.com/whaaaley/cadence), a separate tool that numbers and publishes releases.
 The workflow names the version of cadence to run.
-cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
+Cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
 
 ## Code style
 
