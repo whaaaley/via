@@ -29,7 +29,7 @@ func Watch(argv, output, find []string, outputDir string, stdin io.Reader, stdou
 		return nil, code, err
 	}
 	found, findErr := search(findPath, find, outputDir, seen, stderr)
-	return found, code, errors.Join(err, findErr)
+	return found, code, both(err, findErr)
 }
 
 // target runs the target, through its filter when it has one, and leaves in seen what it printed.

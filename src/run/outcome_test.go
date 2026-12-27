@@ -102,3 +102,16 @@ func TestReplaces(t *testing.T) {
 		}
 	}
 }
+
+func TestBoth(t *testing.T) {
+	target, find := errors.New("target"), errors.New("find")
+	if got := both(target, nil); got != target {
+		t.Errorf("got %#v, want the target's error as it is", got)
+	}
+	if got := both(target, find); !errors.Is(got, target) || !errors.Is(got, find) {
+		t.Errorf("got %v, want both", got)
+	}
+	if got := both(nil, nil); got != nil {
+		t.Errorf("got %v, want nothing", got)
+	}
+}

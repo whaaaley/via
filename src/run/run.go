@@ -3,6 +3,7 @@ package run
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"path/filepath"
 	"strings"
@@ -61,6 +62,14 @@ func writing(targetErr, writeErr error, closed bool) error {
 		return targetErr
 	}
 	return &OutputError{Err: writeErr}
+}
+
+// both joins the target's error and find's, and leaves one that stands alone as it is.
+func both(targetErr, findErr error) error {
+	if findErr == nil {
+		return targetErr
+	}
+	return errors.Join(targetErr, findErr)
 }
 
 // answer is what find printed. One that failed found nothing, as grep does without a match, and its stderr says why.
