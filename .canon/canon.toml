@@ -1,7 +1,7 @@
 version = 4
 gitignore = true
 ignore = [".git/**", ".saga/**", "PLAN.md", "TODO.md"]
-uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml"]
+uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml"]
 
 [keys]
 
@@ -302,4 +302,30 @@ One readable file needs no database and no commands of its own to list, change o
 option = "Add set, get, list and delete commands"
 why = """
 An editor already does each of them on a text file, and a command named set would collide with a target of that name.
+"""
+
+# The files that still mix edges with logic
+
+[[skip]]
+rule = "Only an edge file reaches outside the program"
+paths = [
+  "src/cli/cli.go",
+  "src/config/config.go",
+  "src/keep/keep.go",
+  "src/paths/paths.go",
+  "src/run/run.go",
+]
+why = """
+Each still reaches outside next to the logic that decides, until it is split.
+"""
+
+[[skip]]
+rule = "Only an edge file reaches outside the program"
+paths = [
+  "lib/filelock/filelock.go",
+  "lib/filelock/lock_flock.go",
+  "lib/filelock/lock_windows.go",
+]
+why = """
+The lock is one part, the same in via, parity and countersign, so its files get their new names in all three at once.
 """
