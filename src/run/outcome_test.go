@@ -111,6 +111,9 @@ func TestBoth(t *testing.T) {
 	if got := both(target, find); !errors.Is(got, target) || !errors.Is(got, find) {
 		t.Errorf("got %v, want both", got)
 	}
+	if got := both(target, find).Error(); got != "target\nfind" {
+		t.Errorf("got %q, want the target's error first", got)
+	}
 	if got := both(nil, nil); got != nil {
 		t.Errorf("got %v, want nothing", got)
 	}
