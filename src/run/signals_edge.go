@@ -36,9 +36,9 @@ type process interface {
 	Signal(os.Signal) error
 }
 
-// pass sends a signal to the first process still running, but never SIGINT, which a terminal sends to each command itself.
+// pass sends a signal to the first process still running.
 func pass(s os.Signal, processes ...process) {
-	if s == syscall.SIGINT {
+	if !forwards(s == syscall.SIGINT, true) {
 		return
 	}
 	for _, p := range processes {
@@ -49,13 +49,14 @@ func pass(s os.Signal, processes ...process) {
 }
 
 // startPassing starts the target and sends it each signal caught while it started.
-// That includes SIGINT, since a terminal sent it before there was a target to receive it.
 func startPassing(signals <-chan os.Signal, target *exec.Cmd) error {
 	if err := target.Start(); err != nil {
 		return err
 	}
 	for s := arrived(signals); s != nil; s = arrived(signals) {
-		_ = target.Process.Signal(s)
+		if forwards(s == syscall.SIGINT, false) {
+			_ = target.Process.Signal(s)
+		}
 	}
 	return nil
 }

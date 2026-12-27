@@ -15,6 +15,7 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
+	"github.com/whaaaley/via/lib/filelock"
 	"github.com/whaaaley/via/src/config"
 )
 
@@ -40,11 +41,22 @@ func Find(dir, target string, getenv func(string) string) (Place, error) {
 		}
 		state = filepath.Join(home, ".local", "state")
 	}
-	folder := short(real(dir), real(home))
+	resolvedDir, dirErr := resolve(dir)
+	resolvedHome, homeErr := resolve(home)
+	folder := short(real(dir, resolvedDir, dirErr), real(home, resolvedHome, homeErr))
 	if !utf8.ValidString(folder) {
 		return Place{}, ErrNotText
 	}
 	return Place{File: filepath.Join(state, "via", "keep.toml"), Target: target, Folder: folder}, nil
+}
+
+// real is dir with its symlinks followed, so a folder has one value whichever way it was reached.
+// One that can't be followed keeps its name, and so does an empty one.
+func real(dir, resolved string, err error) string {
+	if dir == "" || err != nil {
+		return dir
+	}
+	return resolved
 }
 
 func short(dir, home string) string {
@@ -96,7 +108,15 @@ func (p Place) Ready() error {
 
 func (p Place) lock() (func(), error) {
 	path, create := lockPath(p.File, runtime.GOOS == "windows")
-	return lock(filepath.Dir(p.File), path, create)
+	return orNone(lock(filepath.Dir(p.File), path, create))
+}
+
+// orNone goes on without a lock on a system that has none. Any other failure to lock counts.
+func orNone(unlock func(), err error) (func(), error) {
+	if errors.Is(err, filelock.ErrNone) {
+		return func() {}, nil
+	}
+	return unlock, err
 }
 
 // lockPath names what to lock for file, and says whether that has to be made first.

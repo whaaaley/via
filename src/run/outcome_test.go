@@ -80,3 +80,25 @@ func TestAnswer(t *testing.T) {
 		t.Errorf("got %q from a find that failed, want nothing", got)
 	}
 }
+
+func TestForwards(t *testing.T) {
+	tests := []struct{ interrupt, started, want bool }{
+		{interrupt: true, started: true, want: false},
+		{interrupt: true, started: false, want: true},
+		{interrupt: false, started: true, want: true},
+		{interrupt: false, started: false, want: true},
+	}
+	for _, test := range tests {
+		if got := forwards(test.interrupt, test.started); got != test.want {
+			t.Errorf("interrupt %v, started %v: got %v, want %v", test.interrupt, test.started, got, test.want)
+		}
+	}
+}
+
+func TestReplaces(t *testing.T) {
+	for system, want := range map[string]bool{"linux": true, "darwin": true, "windows": false} {
+		if got := replaces(system); got != want {
+			t.Errorf("%s: got %v, want %v", system, got, want)
+		}
+	}
+}

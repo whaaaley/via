@@ -37,6 +37,13 @@ func besideDir(exe, dir string) bool {
 // endedBy is the exit status of a command that a signal ended.
 func endedBy(signal int) int { return 128 + signal }
 
+// forwards says whether a signal goes on to a target. An interrupt goes only to one that hadn't started when it came.
+// A terminal sends an interrupt to each running command itself.
+func forwards(interrupt, started bool) bool { return !interrupt || !started }
+
+// replaces says whether a target can take via's place on the system. Windows can't replace a process.
+func replaces(system string) bool { return system != "windows" }
+
 func succeeded(code int, err error) bool { return code == 0 && err == nil }
 
 // outcome picks the target's own end, unless it succeeded and its filter has the last word.

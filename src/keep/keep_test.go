@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/whaaaley/via/lib/filelock"
 )
 
 func place(t *testing.T, target, folder string) Place {
@@ -166,5 +168,34 @@ func TestParseRefusesWhatIsNoTable(t *testing.T) {
 	}
 	if _, err := parse([]byte("[a\n")); err == nil {
 		t.Error("no error for a broken table")
+	}
+}
+
+func TestReal(t *testing.T) {
+	broken := errors.New("a loop of links")
+	tests := []struct {
+		dir, resolved string
+		err           error
+		want          string
+	}{
+		{dir: "/link", resolved: "/folder", want: "/folder"},
+		{dir: "/link", err: broken, want: "/link"},
+		{dir: "", resolved: ".", want: ""},
+	}
+	for _, test := range tests {
+		if got := real(test.dir, test.resolved, test.err); got != test.want {
+			t.Errorf("%q: got %q, want %q", test.dir, got, test.want)
+		}
+	}
+}
+
+func TestOrNone(t *testing.T) {
+	unlock, err := orNone(nil, filelock.ErrNone)
+	if err != nil || unlock == nil {
+		t.Errorf("a system without locks: got %v", err)
+	}
+	refused := errors.New("refused")
+	if _, err := orNone(nil, refused); !errors.Is(err, refused) {
+		t.Errorf("got %v, want the lock's own failure", err)
 	}
 }

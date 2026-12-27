@@ -12,7 +12,7 @@ import (
 // Exec replaces via with the target, so every signal reaches the target itself and its exit status is via's own.
 // It returns only when the target cannot start, or on Windows, which cannot replace a process and runs a child instead.
 func Exec(argv []string, stdin io.Reader, stdout, stderr io.Writer) (int, error) {
-	if runtime.GOOS == "windows" {
+	if !replaces(runtime.GOOS) {
 		return Run(argv, stdin, stdout, stderr)
 	}
 	path, err := lookPath(argv[0], "")

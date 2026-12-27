@@ -8,16 +8,8 @@ import (
 	"github.com/whaaaley/via/lib/filelock"
 )
 
-// real follows symlinks, so a folder has one value whichever way it was reached.
-func real(dir string) string {
-	if dir == "" {
-		return ""
-	}
-	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
-		return resolved
-	}
-	return dir
-}
+// resolve follows the symlinks on the way to dir.
+func resolve(dir string) (string, error) { return filepath.EvalSymlinks(dir) }
 
 func read(path string) (data []byte, err error) {
 	err = filelock.WhenFree(func() (err error) {
@@ -27,7 +19,7 @@ func read(path string) (data []byte, err error) {
 	return data, err
 }
 
-// lock makes the folder and holds the lock on path, or holds nothing on a system without locks.
+// lock makes the folder and holds the lock on path.
 func lock(folder, path string, create bool) (func(), error) {
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return nil, err
@@ -36,11 +28,7 @@ func lock(folder, path string, create bool) (func(), error) {
 	if create {
 		flag = os.O_CREATE | os.O_RDWR
 	}
-	unlock, err := filelock.Lock(path, flag)
-	if errors.Is(err, filelock.ErrNone) {
-		return func() {}, nil
-	}
-	return unlock, err
+	return filelock.Lock(path, flag)
 }
 
 // replace writes text beside file and then puts it in its place, so nobody reads half of it.
