@@ -47,6 +47,23 @@ func outcome(targetCode int, targetErr error, filterCode int, filterErr error) (
 	return filterCode, filterErr
 }
 
+// writing adds a failure to write the target's output to how the target itself ended, which counts first.
+// A reader that closed the output early, as head does, is no failure.
+func writing(targetErr, writeErr error, closed bool) error {
+	if targetErr != nil || writeErr == nil || closed {
+		return targetErr
+	}
+	return &OutputError{Err: writeErr}
+}
+
+// answer is what find printed. One that failed found nothing, as grep does without a match, and its stderr says why.
+func answer(printed []byte, code int) []byte {
+	if code != 0 {
+		return nil
+	}
+	return printed
+}
+
 type syncWriter struct {
 	mu sync.Mutex
 	w  io.Writer

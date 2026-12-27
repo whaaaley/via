@@ -46,3 +46,37 @@ func TestBesideDir(t *testing.T) {
 		}
 	}
 }
+
+func TestWriting(t *testing.T) {
+	lost, full := errors.New("target"), errors.New("disk full")
+	tests := []struct {
+		name                string
+		targetErr, writeErr error
+		closed              bool
+		want                error
+		output              bool
+	}{
+		{name: "all written"},
+		{name: "a full disk is told", writeErr: full, want: full, output: true},
+		{name: "a reader that left is no failure", writeErr: full, closed: true},
+		{name: "the target's own error counts first", targetErr: lost, writeErr: full, want: lost},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := writing(test.targetErr, test.writeErr, test.closed)
+			var output *OutputError
+			if !errors.Is(err, test.want) || errors.As(err, &output) != test.output {
+				t.Errorf("got %v, want %v", err, test.want)
+			}
+		})
+	}
+}
+
+func TestAnswer(t *testing.T) {
+	if got := answer([]byte("id\n"), 0); string(got) != "id\n" {
+		t.Errorf("got %q, want what find printed", got)
+	}
+	if got := answer([]byte("half\n"), 1); got != nil {
+		t.Errorf("got %q from a find that failed, want nothing", got)
+	}
+}

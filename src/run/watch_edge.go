@@ -38,10 +38,7 @@ func target(argv, output []string, outputDir string, stdin io.Reader, stdout, st
 		return pipe(argv, output, outputDir, stdin, stdout, stderr, seen, signals)
 	}
 	code, err := beside(argv, stdin, stderr, seen, signals)
-	if err == nil && seen.err != nil && !errors.Is(seen.err, syscall.EPIPE) {
-		return code, &OutputError{Err: seen.err}
-	}
-	return code, err
+	return code, writing(err, seen.err, errors.Is(seen.err, syscall.EPIPE))
 }
 
 // search runs find on what the target printed.
@@ -54,11 +51,7 @@ func search(path string, find []string, dir string, seen *watched, stderr io.Wri
 	if err != nil {
 		return nil, &StartError{Executable: find[0], Err: err}
 	}
-	// A find that fails found nothing, as grep does without a match, and its stderr says why.
-	if code != 0 {
-		return nil, nil
-	}
-	return found, nil
+	return answer(found, code), nil
 }
 
 // beside runs a target without a filter as a child, so via is there to read its output.
