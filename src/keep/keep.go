@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io/fs"
 	"maps"
-	"os"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -16,7 +15,6 @@ import (
 
 	"github.com/pelletier/go-toml/v2"
 
-	"github.com/whaaaley/via/lib/filelock"
 	"github.com/whaaaley/via/src/config"
 )
 
@@ -49,44 +47,35 @@ func Find(dir, target string, getenv func(string) string) (Place, error) {
 	return Place{File: filepath.Join(state, "via", "keep.toml"), Target: target, Folder: folder}, nil
 }
 
-// real follows symlinks, so a folder has one value whichever way it was reached.
-func real(dir string) string {
-	if dir == "" {
-		return ""
-	}
-	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
-		return resolved
-	}
-	return dir
-}
-
 func short(dir, home string) string {
 	if home == "" {
 		return dir
 	}
-	if rest, ok := strings.CutPrefix(dir, strings.TrimSuffix(home, string(filepath.Separator))); ok && (rest == "" || os.IsPathSeparator(rest[0])) {
+	if rest, ok := strings.CutPrefix(dir, strings.TrimSuffix(home, string(filepath.Separator))); ok && (rest == "" || rest[0] == '/' || rest[0] == filepath.Separator) {
 		return "~" + rest
 	}
 	return dir
 }
 
 func load(path string) (map[string]map[string]string, error) {
-	var data []byte
-	err := filelock.WhenFree(func() (err error) {
-		data, err = os.ReadFile(path)
-		return err
-	})
-	kept := map[string]map[string]string{}
+	data, err := read(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return kept, nil
+		return map[string]map[string]string{}, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	if err := toml.Unmarshal(data, &kept); err != nil {
+	kept, err := parse(data)
+	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
 	return kept, nil
+}
+
+func parse(data []byte) (map[string]map[string]string, error) {
+	kept := map[string]map[string]string{}
+	err := toml.Unmarshal(data, &kept)
+	return kept, err
 }
 
 // Get returns the value kept, or "" when there is none.
@@ -106,19 +95,17 @@ func (p Place) Ready() error {
 }
 
 func (p Place) lock() (func(), error) {
-	if err := os.MkdirAll(filepath.Dir(p.File), 0o700); err != nil {
-		return nil, err
+	path, create := lockPath(p.File, runtime.GOOS == "windows")
+	return lock(filepath.Dir(p.File), path, create)
+}
+
+// lockPath names what to lock for file, and says whether that has to be made first.
+// It is the folder, so the lock adds no file, except on Windows, which locks no folder.
+func lockPath(file string, windows bool) (path string, create bool) {
+	if windows {
+		return file + ".lock", true
 	}
-	// The lock is on the folder, so it adds no file, except on Windows, which locks no folder.
-	path, flag := filepath.Dir(p.File), os.O_RDONLY
-	if runtime.GOOS == "windows" {
-		path, flag = p.File+".lock", os.O_CREATE|os.O_RDWR
-	}
-	unlock, err := filelock.Lock(path, flag)
-	if errors.Is(err, filelock.ErrNone) {
-		return func() {}, nil
-	}
-	return unlock, err
+	return filepath.Dir(file), false
 }
 
 // Set keeps the value, leaving every other line's value as it is.
@@ -135,23 +122,22 @@ func (p Place) Set(value string) error {
 	if err != nil {
 		return err
 	}
-	if kept[p.Target][p.Folder] == value {
+	if !p.change(kept, value) {
 		return nil
+	}
+	return replace(p.File, render(kept))
+}
+
+// change puts the value among the kept ones, and says whether that made a difference.
+func (p Place) change(kept map[string]map[string]string, value string) bool {
+	if kept[p.Target][p.Folder] == value {
+		return false
 	}
 	if kept[p.Target] == nil {
 		kept[p.Target] = map[string]string{}
 	}
 	kept[p.Target][p.Folder] = value
-	part, err := os.CreateTemp(filepath.Dir(p.File), "keep-*.part")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(part.Name())
-	_, err = part.Write([]byte(render(kept)))
-	if err := errors.Join(err, part.Close()); err != nil {
-		return err
-	}
-	return filelock.Rename(part.Name(), p.File)
+	return true
 }
 
 func render(kept map[string]map[string]string) string {

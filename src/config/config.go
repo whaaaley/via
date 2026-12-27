@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -54,7 +53,7 @@ func ValidName(s string) bool {
 
 // exists counts a file that cannot be inspected, or a link to nothing, as there, so Load refuses it by name instead of via skipping to another config.
 func exists(path string) bool {
-	_, err := os.Lstat(path)
+	err := inspect(path)
 	return err == nil || !errors.Is(err, fs.ErrNotExist)
 }
 
@@ -78,7 +77,7 @@ func Find(dir string, getenv func(string) string) (string, error) {
 }
 
 func Load(path string) (Config, error) {
-	data, err := os.ReadFile(path)
+	data, err := read(path)
 	if err != nil {
 		return Config{}, fmt.Errorf("%s: %w", path, err)
 	}

@@ -4,7 +4,6 @@
 package paths
 
 import (
-	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -27,12 +26,12 @@ func Dir(path string) string {
 
 func Abs(path string) (string, error) {
 	if runtime.GOOS == "windows" {
-		return filepath.Abs(path)
+		return absolute(path)
 	}
 	if filepath.IsAbs(path) {
 		return path, nil
 	}
-	here, err := os.Getwd()
+	here, err := currentFolder()
 	if err != nil {
 		return "", err
 	}

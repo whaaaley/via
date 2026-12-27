@@ -132,3 +132,39 @@ func TestLast(t *testing.T) {
 		}
 	}
 }
+
+func TestLockPath(t *testing.T) {
+	folder := filepath.Join("state", "via")
+	file := filepath.Join(folder, "keep.toml")
+	if path, create := lockPath(file, false); path != folder || create {
+		t.Errorf("got %q, %v, want the folder, which is there", path, create)
+	}
+	if path, create := lockPath(file, true); path != file+".lock" || !create {
+		t.Errorf("on Windows: got %q, %v, want a file of its own", path, create)
+	}
+}
+
+func TestChange(t *testing.T) {
+	p := Place{Target: "a", Folder: "~/one"}
+	kept := map[string]map[string]string{"b": {"~/one": "other"}}
+	for _, step := range []struct {
+		value string
+		want  bool
+	}{{"1", true}, {"1", false}, {"2", true}} {
+		if got := p.change(kept, step.value); got != step.want || kept["a"]["~/one"] != step.value {
+			t.Errorf("%s: got %v, kept %v", step.value, got, kept)
+		}
+	}
+	if kept["b"]["~/one"] != "other" {
+		t.Errorf("another target's value changed: %v", kept)
+	}
+}
+
+func TestParseRefusesWhatIsNoTable(t *testing.T) {
+	if kept, err := parse([]byte("[a]\n\"~/one\" = \"1\"\n")); err != nil || kept["a"]["~/one"] != "1" {
+		t.Errorf("got %v, %v", kept, err)
+	}
+	if _, err := parse([]byte("[a\n")); err == nil {
+		t.Error("no error for a broken table")
+	}
+}
