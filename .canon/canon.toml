@@ -318,14 +318,3 @@ paths = [
 why = """
 Each still reaches outside next to the logic that decides, until it is split.
 """
-
-[[skip]]
-rule = "Only an edge file reaches outside the program"
-paths = [
-  "lib/filelock/filelock.go",
-  "lib/filelock/lock_flock.go",
-  "lib/filelock/lock_windows.go",
-]
-why = """
-The lock is one part, the same in via, parity and countersign, so its files get their new names in all three at once.
-"""
