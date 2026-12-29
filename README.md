@@ -79,7 +79,7 @@ If the second line says `command not found`, add Go's bin folder, usually `~/go/
    https://example.com
    ```
 
-   The first `--` that is not itself a flag's value is the separator: everything after it, here the URL, is passed on unchanged.
+   The first `--` that is not itself a flag's value is the separator: everything after it goes to `curl` as it is, here the URL.
 
 3. If you have `curl`, run the same line without `--dry-run`, and it saves the page as `page.html`.
 4. Write `wget` in place of `curl`: the flags stay the same, and via turns them into wget's.
@@ -95,7 +95,7 @@ The usual ways to do this each have a limit:
 - **A shell alias** only puts fixed words in front, so it cannot turn `--out page.html` into `--output page.html` for `curl` and `--output-document=page.html` for `wget`.
 - **A shell script** can translate flags, but you write the code for each tool's flags, for quoting and for passing on the arguments after `--`.
   Filtering a tool's output takes more code, since a pipeline exits with the filter's status, not the tool's, unless the script says otherwise.
-  [Compared with other tools](#compared-with-other-tools) compares such a script with via.
+  See [Compared with other tools](#compared-with-other-tools).
 
 Via replaces that per-tool shell code with data: one `via.toml` declares every target's base arguments, flag translations and optional output filter.
 
@@ -178,7 +178,7 @@ Via finds `via.toml`, resolves the target's `argv` from the given flags, and run
 
 - [The config file](docs/reference.md#the-config-file) covers where via looks for `via.toml`, its keys, and name rules.
 - [How flags map](docs/reference.md#how-flags-map) covers value and boolean flags, their order, and the arguments after the separator.
-- [Keeping a value](docs/reference.md#keeping-a-value) covers how a target's `keep` finds a value, gives it to the next run and saves it in `~/.local/state/via/keep.toml`.
+- [Keeping a value](docs/reference.md#keeping-a-value) covers how a target's `keep` finds a value, gives it to the next run and saves it.
 - [Target help](docs/reference.md#target-help) covers the `<name> --help` output format.
 - [Output filter](docs/reference.md#output-filter) covers piping a target through a filter, and whose exit status via returns.
 - [Running the target](docs/reference.md#running-the-target) and [Exit codes and refusals](docs/reference.md#exit-codes-and-refusals) list every exit code and refusal message.
@@ -200,7 +200,7 @@ via --config examples/search.toml grep --ignore-case -- argv src
 
 ## Performance
 
-[docs/benchmarks.md](docs/benchmarks.md) explains how to run via's Go benchmarks, and [docs/performance.md](docs/performance.md) explains each technique that keeps via fast.
+How to run via's benchmarks is in [docs/benchmarks.md](docs/benchmarks.md), and what keeps via fast in [docs/performance.md](docs/performance.md).
 
 ### Time
 
@@ -212,7 +212,7 @@ They take turns, for 200 runs each.
 Time is the wall time of one whole run, `grep` included.
 The median is 2.1 ms for via and 1.2 ms for the wrapper, so via costs about a millisecond more on each run.
 Both were measured on a busy machine, with a load average of 19, meaning about 19 programs were running or waiting to run.
-On a quiet machine both would be faster, so compare the two figures rather than relying on either one.
+On a quiet machine both would be faster, so compare the two figures.
 
 ### Memory
 
@@ -234,37 +234,39 @@ Skate is much smaller, since a database library does most of its work and the ch
 The usual way to give several commands one set of flags is a shell script written by hand.
 [bench/wrapper.sh](bench/wrapper.sh) is one, and `scripts/compared` runs both to test each row that a command can show:
 
-| | Via | A shell wrapper |
-|---|---|---|
-| Adding a target or a flag | lines of data in `via.toml` | shell code |
-| An unknown flag | refused | refused, once you write the code for it |
-| Arguments with spaces | passed on whole | passed on whole, if every expansion is quoted |
-| A command exits 7 before a filter | exits 7 | exits 0, unless you add code or the shell has `pipefail` |
-| Prints a command without running it | `--dry-run` | only if you write it |
-| Prints a target's flags | `<name> --help` | only if you write it |
-| Keeps a value for the next run | `keep` | only if you write it |
-| Runs one command before another, or any other logic | no | yes |
-| Needs installing | yes | no |
+```
+                                           Via               A shell wrapper
+Adding a target or a flag                  data in via.toml  shell code
+An unknown flag                            refused           refused, once you write that code
+Arguments with spaces                      passed on whole   passed on whole, if quoted
+A command exits 7 before a filter          exits 7           exits 0, without pipefail
+Prints a command without running it        --dry-run         only if you write it
+Prints a target's flags                    <name> --help     only if you write it
+Keeps a value for the next run             keep              only if you write it
+Runs commands in turn, or any other logic  no                yes
+Needs installing                           yes               no
+```
 
 Choose a script when a command needs logic of its own, or when there is only one command to wrap.
 
 [Skate](https://github.com/charmbracelet/skate) saves values from the command line, and a target's `keep` does part of the same job.
 Via saves and reuses values like Skate, in a file you can read, with no script.
-This table is taken from the code and README of Skate, as they are at v1.1.0:
+The table holds what the code and the README of Skate say at v1.1.0, and what via does today:
 
-| | Via | Skate |
-|---|---|---|
-| Saves a value | from what a command prints | when you run `skate set` |
-| Gives it back | as arguments of the next run | when you run `skate get` |
-| Needs a script to save and reuse a command's value | no | yes |
-| A separate value for each project | yes, by folder | no, you name each key yourself |
-| Holds values in | one text file, `keep.toml` | a database |
-| Values in groups | one for each target | databases you name |
-| See, change or delete a value | open the file | `skate list`, `skate set` and `skate delete` |
-| Saves a value you type, or binary data | no | yes |
-| Copies a value to the clipboard | no | yes |
-| Sorts or filters the list | no | yes |
-| Libraries it needs, direct and indirect | 1 | 48 |
+```
+                                         Via                           Skate
+Saves a value                            from what a command prints    when you run skate set
+Gives it back                            as arguments of the next run  when you run skate get
+Needs a script to reuse a value          no                            yes
+A separate value for each project        yes, by folder                no, you name each key
+Holds values in                          one text file, keep.toml      a database
+Values in groups                         one for each target           databases you name
+See, change or delete a value            open the file                 skate list, set and delete
+Saves a value you type, or binary data   no                            yes
+Copies a value to the clipboard          no                            yes
+Sorts or filters the list                no                            yes
+Libraries it needs, direct and indirect  1                             48
+```
 
 Choose Skate to store and look up values by hand or from your own scripts.
 
@@ -272,45 +274,46 @@ Choose Skate to store and look up values by hand or from your own scripts.
 
 - **`find -exec`, `xargs -I {}`, GNU `parallel`, and `fd -x`**: each of these Unix commands replaces `{}` with an argument.
   Via uses `{}` the same way in a flag's mapping, since each flag takes at most one value.
-  A `{}` needs none of the shell's `$` syntax, and its presence alone tells via that the flag takes a value.
+  A `{}` needs none of the shell's `$` syntax, and it alone tells via that the flag takes a value.
 
 ## Project structure
 
 ```
-main.go                       entry point: sets runtime limits, then runs src/cli
+main.go             entry point: sets runtime limits, then runs src/cli
 src/
-  cli/                        via's own options, the usage page, --dry-run and refusals
-  config/                     finds, decodes and validates via.toml
-  keep/                       holds one value for each target and folder, in a file
-  paths/                      joins paths so that a .. after a symlink leads where the system would take it
-  resolve/                    turns a target and shared flags into the final argv
-  run/                        starts the target: in via's place, or as a child process on Windows and when the target has a filter or keeps a value
-lib/                          packages that use none of via's own code
-  filelock/                   makes commands that change one file wait for each other; parity and countersign hold the same code
-examples/                     ready-to-copy via.toml files and their jq filters
+  cli/              via's own options, the usage page, --dry-run and refusals
+  config/           finds, decodes and validates via.toml
+  keep/             holds one value for each target and folder, in a file
+  paths/            joins paths so that a .. after a symlink leads where the system goes
+  resolve/          turns a target and shared flags into the final argv
+  run/              starts the target, in via's place or as a child process
+lib/                packages that use none of via's own code
+  filelock/         makes commands that change one file wait for each other
+examples/           ready-to-copy via.toml files and their jq filters
 docs/
-  reference.md                the full via.toml format and every refusal
-  benchmarks.md               running the Go benchmarks and the comparison
-  performance.md              what keeps via fast
-bench/                        the program scripts/bench measures with, the shell wrapper, and the via.toml scripts/compared uses
-SKILL.md                      rules for coding agents that call via
-AGENTS.md, CLAUDE.md          links to this README, for coding agents
-.canon/                       via's architecture rules, and its rules for docs, scripts and workflows
-.canon-shared/                the canon rules shared word for word with the sibling projects
-.hooks/                       the maintainer's Git hooks, which need tools via does not ship
-.parity/                      which files via keeps in step with its sibling projects, and why each remaining difference stays
-countersign.toml              the checks and hooks only the maintainer may approve changes to
-.gitattributes                checks every text file out with LF line endings, on every platform
-results-size.svg              the lines-of-code chart above
-results-time.svg              the time chart above
-results-memory.svg            the memory chart above
-results.json                  the figures behind the time and memory charts
+  reference.md      the full via.toml format and every refusal
+  benchmarks.md     running the Go benchmarks and the comparison
+  performance.md    what keeps via fast
+bench/              the program scripts/bench measures with, and what scripts/compared uses
+SKILL.md            rules for coding agents that call via
+AGENTS.md           links to this README, for coding agents
+CLAUDE.md           links to this README, for Claude Code
+.canon/             via's rules on architecture, docs, scripts and workflows
+.canon-shared/      the canon rules shared word for word with the sibling projects
+.hooks/             the maintainer's Git hooks, which need tools via does not ship
+.parity/            what via keeps in step with its sibling projects, and why the rest differs
+countersign.toml    the checks and hooks only the maintainer may approve changes to
+.gitattributes      checks every text file out with LF line endings, on every platform
+results-size.svg    the lines-of-code chart above
+results-time.svg    the time chart above
+results-memory.svg  the memory chart above
+results.json        the figures behind the time and memory charts
 scripts/
-  bench                       times via against the shell wrapper in bench/
-  compared                    tests each row of the comparison table that a command can show, on via and on the wrapper
-  check                       runs the lint, test, rule and github checks
-  loc.sh                      draws results-size.svg, the lines-of-code chart
-.github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
+  bench             times via against the shell wrapper in bench/
+  compared          tests each row of the comparison table, on via and on the wrapper
+  check             runs the lint, test, rule and github checks
+  loc.sh            draws results-size.svg, the lines-of-code chart
+.github/workflows/  check.yaml runs the checks, and release.yaml releases main once they pass
 ```
 
 [Canon](https://github.com/whaaaley/canon) is a separate tool that tests the rules in `.canon/` against the files; `scripts/check decisions` runs it.
@@ -319,12 +322,16 @@ scripts/
 
 Run each check from the repository's root:
 
-- `scripts/check lint` checks formatting with `gofmt` and runs `go vet ./...` for Linux, macOS and Windows.
-  It also fails when `results-size.svg` shows a different line count from the tracked files; run `scripts/loc.sh` to draw it again.
-- `scripts/check test` runs `go test ./...`.
-  Every test runs without external binaries and builds its fixtures inside a temporary directory, except those that load the files in `examples/`.
-- `scripts/check decisions` runs `canon check` on the rules in `.canon/`.
-- `scripts/check github` checks the GitHub page with `gh`: a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
+```sh
+scripts/check lint       # gofmt, go vet for Linux, macOS and Windows, and the size chart
+scripts/check test       # go test ./...
+scripts/check decisions  # canon's rules in .canon/
+scripts/check github     # the page on GitHub, with gh
+```
+
+When `lint` names `results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+The tests need no other program and build their files in a temporary folder, except those that load the files in `examples/`.
+A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
 ## Releases
 
@@ -343,17 +350,17 @@ The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check l
 These features were proposed and decided against:
 
 - **Shell evaluation.** Via never runs a target or filter through a shell, so no argument is split, expanded or re-quoted.
-  A target that needs a pipeline beyond one output filter belongs in a script that via runs as its `argv`.
+  A target that needs a pipeline beyond one output filter belongs in a script, which via then runs.
 
 ## Common issues
 
 **`via: target <name> has no flag <arg>` on a positional argument.** Before the `--` separator, via accepts only long flags and their values.
-Place any other argument after it, such as `via curl --quiet -- https://example.com`.
+Place any other argument after it, as in `via curl -- https://example.com`.
 
 **`via: <path> has version <v>, and via reads version 1`.** The `via.toml` file is missing `version = 1` or specifies another version.
 Set `version = 1` at the top of `via.toml`.
 
-**`go install github.com/whaaaley/via@latest` installs a version behind the latest.** By default, `go install` asks Go's module proxy, a server that keeps copies of published versions, which can take a while to learn about a new release.
+**`go install github.com/whaaaley/via@latest` installs a version behind the latest.** By default, `go install` asks Go's module proxy, a server that keeps copies of published versions, which learns of a release a little later.
 Install the version by name, such as `go install github.com/whaaaley/via@v0.2.0`, or try again later.
 
 ## License
