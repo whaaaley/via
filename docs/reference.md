@@ -133,7 +133,7 @@ On Unix, a target that took via's place gets every signal itself. Otherwise via 
 - A signal that comes before the command starts stops via, and the command never runs. The exit code is 128 plus the signal's number.
 - One that comes while the command starts is sent to it right after, `SIGINT` too.
 - One that comes as the command ends can be lost. Send it again if the filter keeps running.
-- A signal sent to via's whole process group reaches the command twice.
+- `SIGTERM` or `SIGHUP` sent to via's whole process group reaches the command twice, once from via.
 - `SIGINT` or `SIGHUP` stays ignored if via was started that way, as with `nohup`.
 
 ## Kept values
@@ -149,10 +149,11 @@ On Unix, a target that took via's place gets every signal itself. Otherwise via 
 
 | Exit code | Means |
 | --- | --- |
-| 0 | the target succeeded, or via printed what you asked for |
-| 2 | via refused, or the target itself gave 2 |
-| any other | the target's, or the filter's when the target succeeded |
-| 128 and more | a signal ended the target or the filter; subtract 128 for its number |
+| 0 | the target and its filter succeeded, or via printed what you asked for |
+| 2 | via refused, or the target or filter itself gave 2 |
+| any other | the target's own code, or the filter's when the target succeeded |
+
+When a signal ends the target or the filter, the code is 128 plus the signal's number, such as 130 for Ctrl-C. A command can also give such a number itself, so the code alone doesn't prove a signal.
 
 A refusal is two lines on stderr. The second says what to do:
 
