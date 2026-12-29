@@ -98,7 +98,7 @@ verdict = "project"
 behavior = "via builds with the Go version its go.mod names"
 [files.".gitignore"]
 
-[[files.".gitignore".84a86447e0b2]]
+[[files.".gitignore".31523790177b]]
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"

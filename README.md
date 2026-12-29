@@ -79,7 +79,7 @@ If the second line says `command not found`, add Go's bin folder, usually `~/go/
    https://example.com
    ```
 
-   The first `--` that is not itself a flag's value is the separator: everything after it goes to `curl` as it is, here the URL.
+   The first `--` that is no flag's value is the separator. What follows it goes to `curl` as it is, here the URL.
 
 3. If you have `curl`, run the same line without `--dry-run`, and it saves the page as `page.html`.
 4. Write `wget` in place of `curl`: the flags stay the same, and via turns them into wget's.
