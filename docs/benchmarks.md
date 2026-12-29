@@ -26,6 +26,7 @@ BENCH_RUNS=200 scripts/bench
 It writes `results.json`, `results-time.svg` and `results-memory.svg`, and needs [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`.
 Both must first print the same lines from `grep`, or the benchmark stops.
 hyperfine then times the two one after the other, and GNU time reads the peak memory of their largest process over as many runs. The first three runs of each are not counted.
+On Linux, the memory is read with 2 MiB huge pages turned off for every tool, since one such page more or less would move a peak by 2 MiB from run to run.
 Via reads its target from `examples/search.toml`, and the wrapper holds the same target in its own code.
 `/bin/sh` runs the wrapper, and `results.json` names which shell that is.
 
