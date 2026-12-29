@@ -213,6 +213,7 @@ Time is the wall time of one whole run, `grep` included.
 The median is 2.1 ms for via and 1.2 ms for the wrapper, so via costs about a millisecond more on each run.
 Both were measured on a busy machine, with a load average of 19, meaning about 19 programs were running or waiting to run.
 On a quiet machine both would be faster, so compare the two figures.
+Time and memory were measured on December 24, 2026, with via v0.5.0.
 
 ### Memory
 
