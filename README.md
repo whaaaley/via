@@ -95,7 +95,7 @@ The usual ways to do this each have a limit:
 - **A shell alias** only puts fixed words in front, so it cannot turn `--out page.html` into `--output page.html` for `curl` and `--output-document=page.html` for `wget`.
 - **A shell script** can translate flags, but you write the code for each tool's flags, for quoting and for passing on the arguments after `--`.
   Filtering a tool's output takes more code, since a pipeline exits with the filter's status, not the tool's, unless the script says otherwise.
-  See [Compared with other tools](#compared-with-other-tools).
+  See [Compared with others](#compared-with-others).
 
 Via replaces that per-tool shell code with data: one `via.toml` declares every target's base arguments, flag translations and optional output filter.
 
@@ -229,7 +229,7 @@ The chart counts the Go code of both, tests included, without blanks, comments o
 Skate is much smaller, since a database library does most of its work and the chart leaves libraries out.
 `scripts/loc.sh` draws it again from the tracked files.
 
-## Compared with other tools
+## Compared with others
 
 The usual way to give several commands one set of flags is a shell script written by hand.
 [bench/wrapper.sh](bench/wrapper.sh) is one, and `scripts/compared` runs both to test each row that a command can show:
