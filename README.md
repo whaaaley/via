@@ -85,7 +85,7 @@ If the second line says `command not found`, add Go's bin folder, usually `~/go/
 4. Write `wget` in place of `curl`: the flags stay the same, and via turns them into wget's.
 
 A target can also filter what its command prints, and keep a value from one run for the next, such as the id of a session.
-[What it does](#what-it-does) links to both.
+[Start here](docs/start.md) goes on from there, and leads to both.
 
 ## Background
 
@@ -176,12 +176,12 @@ FILES
 
 Via finds `via.toml`, resolves the target's `argv` from the given flags, and runs it directly with no shell.
 
-- [The config file](docs/reference.md#the-config-file) covers where via looks for `via.toml`, its keys, and name rules.
+- [What via.toml holds](docs/reference.md#what-viatoml-holds) covers its keys and name rules, and [where via looks for it](docs/reference.md#where-viatoml-is).
 - [How flags map](docs/reference.md#how-flags-map) covers value and boolean flags, their order, and the arguments after the separator.
-- [Keeping a value](docs/reference.md#keeping-a-value) covers how a target's `keep` finds a value, gives it to the next run and saves it.
-- [Target help](docs/reference.md#target-help) covers the `<name> --help` output format.
-- [Output filter](docs/reference.md#output-filter) covers piping a target through a filter, and whose exit status via returns.
-- [Running the target](docs/reference.md#running-the-target) and [Exit codes and refusals](docs/reference.md#exit-codes-and-refusals) list every exit code and refusal message.
+- [Keep a value for the next run](docs/keep-a-value.md) covers how `keep` finds a value, saves it and gives it to the next run.
+- [Change what a command prints](docs/filter-output.md) covers piping a target through a filter, and whose exit status via returns.
+- [What target help prints](docs/reference.md#what-target-help-prints) covers the `<name> --help` output format.
+- [How a target runs](docs/reference.md#how-a-target-runs) and [Exit codes and refusals](docs/reference.md#exit-codes-and-refusals) list every exit code and refusal message.
 
 ## Examples
 
@@ -200,7 +200,7 @@ via --config examples/search.toml grep --ignore-case -- argv src
 
 ## Performance
 
-How to run via's benchmarks is in [docs/benchmarks.md](docs/benchmarks.md), and what keeps via fast in [docs/performance.md](docs/performance.md).
+[Run the benchmarks](docs/run-the-benchmarks.md) explains how to time via, and [About speed](docs/about-speed.md) what keeps it fast.
 
 ### Time
 
@@ -279,41 +279,44 @@ Choose Skate to store and look up values by hand or from your own scripts.
 ## Project structure
 
 ```
-main.go             entry point: sets runtime limits, then runs src/cli
+main.go                  entry point: sets runtime limits, then runs src/cli
 src/
-  cli/              via's own options, the usage page, --dry-run and refusals
-  config/           finds, decodes and validates via.toml
-  keep/             holds one value for each target and folder, in a file
-  paths/            joins paths so that a .. after a symlink leads where the system goes
-  resolve/          turns a target and shared flags into the final argv
-  run/              starts the target, in via's place or as a child process
-lib/                packages that use none of via's own code
-  filelock/         makes commands that change one file wait for each other
-examples/           ready-to-copy via.toml files and their jq filters
+  cli/                   via's own options, the usage page, --dry-run and refusals
+  config/                finds, decodes and validates via.toml
+  keep/                  holds one value for each target and folder, in a file
+  paths/                 joins paths so that a .. after a symlink leads where the system goes
+  resolve/               turns a target and shared flags into the final argv
+  run/                   starts the target, in via's place or as a child process
+lib/                     packages that use none of via's own code
+  filelock/              makes commands that change one file wait for each other
+examples/                ready-to-copy via.toml files and their jq filters
 docs/
-  reference.md      the full via.toml format and every refusal
-  benchmarks.md     running the Go benchmarks and the comparison
-  performance.md    what keeps via fast
-bench/              the program scripts/bench measures with, and what scripts/compared uses
-SKILL.md            rules for coding agents that call via
-AGENTS.md           links to this README, for coding agents
-CLAUDE.md           links to this README, for Claude Code
-.canon/             via's rules on architecture, docs, scripts and workflows
-.canon-shared/      the canon rules shared word for word with the sibling projects
-.hooks/             the maintainer's Git hooks, which need tools via does not ship
-.parity/            what via keeps in step with its sibling projects, and why the rest differs
-countersign.toml    the checks and hooks only the maintainer may approve changes to
-.gitattributes      checks every text file out with LF line endings, on every platform
-results-size.svg    the lines-of-code chart above
-results-time.svg    the time chart above
-results-memory.svg  the memory chart above
-results.json        the figures behind the time and memory charts
+  start.md               a first via.toml
+  filter-output.md       filters
+  keep-a-value.md        passing a value to the next run
+  reference.md           via.toml, how a target runs, and every refusal
+  run-the-benchmarks.md  the Go benchmarks and the comparison
+  about-speed.md         what keeps via fast
+bench/                   the program scripts/bench measures with, and what scripts/compared uses
+SKILL.md                 rules for coding agents that call via
+AGENTS.md                links to this README, for coding agents
+CLAUDE.md                links to this README, for Claude Code
+.canon/                  via's rules on architecture, docs, scripts and workflows
+.canon-shared/           the canon rules shared word for word with the sibling projects
+.hooks/                  the maintainer's Git hooks, which need tools via does not ship
+.parity/                 what via keeps in step with its sibling projects, and why not the rest
+countersign.toml         the checks and hooks only the maintainer may approve changes to
+.gitattributes           checks every text file out with LF line endings, on every platform
+results-size.svg         the lines-of-code chart above
+results-time.svg         the time chart above
+results-memory.svg       the memory chart above
+results.json             the figures behind the time and memory charts
 scripts/
-  bench             times via against the shell wrapper in bench/
-  compared          tests each row of the comparison table, on via and on the wrapper
-  check             runs the lint, test, rule and github checks
-  loc.sh            draws results-size.svg, the lines-of-code chart
-.github/workflows/  check.yaml runs the checks, and release.yaml releases main once they pass
+  bench                  times via against the shell wrapper in bench/
+  compared               tests each row of the comparison table, on via and on the wrapper
+  check                  runs the lint, test, rule and github checks
+  loc.sh                 draws results-size.svg, the lines-of-code chart
+.github/workflows/       check.yaml runs the checks, and release.yaml releases main after
 ```
 
 [Canon](https://github.com/whaaaley/canon) is a separate tool that tests the rules in `.canon/` against the files; `scripts/check decisions` runs it.
