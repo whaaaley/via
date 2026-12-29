@@ -77,7 +77,7 @@ why = "Each project's CI runs its own checks and builds; via, canon and treescan
 verdict = "project"
 behavior = "which checks each project's CI runs"
 
-[[files.".github/workflows/check.yaml".c7e1695165af]]
+[[files.".github/workflows/check.yaml".bd7d96376958]]
 why = "Saga is Rust with a window: CI sets up Rust and the window's libraries, and on Windows tries the zip a release ships."
 verdict = "project"
 behavior = "which language and platforms a tool's CI checks"
