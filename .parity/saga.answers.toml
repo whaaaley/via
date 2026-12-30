@@ -256,6 +256,11 @@ why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 
+[[files."scripts/check".2a9e22dca676]]
+why = "Saga's Rust build folder grows with every build and is cleared after a check; Go keeps its cache outside the project and trims it itself."
+verdict = "project"
+behavior = "which build files a check removes"
+
 [[files."scripts/check".44d75d4d79ae]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
