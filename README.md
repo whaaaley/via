@@ -361,14 +361,30 @@ These features were proposed and decided against:
 
 ## Common issues
 
-**`via: target <name> has no flag <arg>` on a positional argument.** Before the `--` separator, via accepts only long flags and their values.
-Place any other argument after it, as in `via curl -- https://example.com`.
+### The settings have no version
 
-**`via: <path> has version <v>, and via reads version 1`.** The `via.toml` file is missing `version = 1` or specifies another version.
-Set `version = 1` at the top of `via.toml`.
+```
+via: via.toml has version 0, and via reads version 1
+next: fix the config file, then run via again
+```
 
-**`go install github.com/whaaaley/via@latest` installs a version behind the latest.** By default, `go install` asks Go's module proxy, a server that keeps copies of published versions, which learns of a release a little later.
-Install the version by name, such as `go install github.com/whaaaley/via@v0.2.0`, or try again later.
+**Why:** The first line, which says the form of the file, is missing.
+
+**Fix:** Write it at the top of `via.toml`, above the targets:
+
+```toml
+version = 1
+```
+
+### An older version installs
+
+**Why:** Go's module proxy, a server that keeps copies of published versions, learns of a release a little later.
+
+**Fix:** Name the version you want:
+
+```sh
+go install github.com/whaaaley/via@v0.5.12
+```
 
 ## License
 
