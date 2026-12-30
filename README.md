@@ -204,7 +204,7 @@ via --config examples/search.toml grep --ignore-case -- argv src
 
 ### Time
 
-<img src="results-time.svg" width="100%" alt="Time of via and a shell wrapper to run one grep">
+<img src="assets/results-time.svg" width="100%" alt="Time of via and a shell wrapper to run one grep">
 
 The shell wrapper is [bench/wrapper.sh](bench/wrapper.sh), a script that translates the same flags by hand, run here by dash.
 Via and the wrapper each turn the same two flags into arguments for `grep`, run it on a three-line file and print the same lines.
@@ -217,14 +217,14 @@ Time and memory were measured on December 24, 2026, with via v0.5.0.
 
 ### Memory
 
-<img src="results-memory.svg" width="100%" alt="Peak memory of via and a shell wrapper running one grep">
+<img src="assets/results-memory.svg" width="100%" alt="Peak memory of via and a shell wrapper running one grep">
 
 Memory is the peak of the largest process in one run, `grep` included, not the sum of every process in the run.
 The median is 4.0 MiB for via and 1.9 MiB for the wrapper.
 
 ### Size
 
-<img src="results-size.svg" width="100%" alt="Lines of code of via and Skate">
+<img src="assets/results-size.svg" width="100%" alt="Lines of code of via and Skate">
 
 The chart counts the Go code of both, program and tests apart, without blanks, comments or generated code.
 Skate is smaller, since a database library does most of its work and the chart leaves libraries out, and it has no tests.
@@ -309,9 +309,10 @@ CLAUDE.md                links to this README, for Claude Code
 .parity/                 what via keeps in step with its sibling projects, and why not the rest
 countersign.toml         the checks and hooks only the maintainer may approve changes to
 .gitattributes           checks every text file out with LF line endings, on every platform
-results-size.svg         the lines-of-code chart above
-results-time.svg         the time chart above
-results-memory.svg       the memory chart above
+assets/
+  results-size.svg       the lines-of-code chart above
+  results-time.svg       the time chart above
+  results-memory.svg     the memory chart above
 results.json             the figures behind the time and memory charts
 scripts/
   bench                  times via against the shell wrapper in bench/
@@ -334,7 +335,7 @@ scripts/check decisions  # canon's rules in .canon/
 scripts/check github     # the page on GitHub, with gh
 ```
 
-When `lint` names `results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+When `lint` names `assets/results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
 The tests need no other program and build their files in a temporary folder, except those that load the files in `examples/`.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
