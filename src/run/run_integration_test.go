@@ -281,7 +281,10 @@ func TestPipe(t *testing.T) {
 
 	t.Run("looks a filter up from outputDir without PATH, and follows a symlink before the .. after it", func(t *testing.T) {
 		exe := helper(t, "pipe")
-		root := t.TempDir()
+		root, err := filepath.EvalSymlinks(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
 		t.Chdir(root)
 		t.Setenv("PATH", "")
 		for _, dir := range []string{"conf/sub", "other/sub"} {
