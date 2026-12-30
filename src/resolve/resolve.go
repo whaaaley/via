@@ -1,35 +1,15 @@
 package resolve
 
 import (
+	"errors"
 	"slices"
 	"strings"
 
 	"github.com/whaaaley/via/src/config"
 )
 
-type UnknownFlagError struct {
-	Target string
-	Arg    string
-}
-
-func (e *UnknownFlagError) Error() string {
-	return "target " + e.Target + " has no flag " + e.Arg
-}
-
-type MissingValueError struct {
-	Flag string
-}
-
-func (e *MissingValueError) Error() string {
-	return "flag --" + e.Flag + " needs a value"
-}
-
-type UnexpectedValueError struct {
-	Flag string
-}
-
-func (e *UnexpectedValueError) Error() string {
-	return "flag --" + e.Flag + " takes no value"
+func noFlag(target, arg string) error {
+	return errors.New("target " + target + " has no flag " + arg)
 }
 
 func IsValue(mapping []string) bool {
@@ -58,23 +38,23 @@ func Argv(target config.Target, name string, args []string) ([]string, error) {
 		}
 		flag, ok := strings.CutPrefix(arg, "--")
 		if !ok {
-			return nil, &UnknownFlagError{Target: name, Arg: arg}
+			return nil, noFlag(name, arg)
 		}
 		flag, value, inline := strings.Cut(flag, "=")
 		mapping, ok := target.Flags[flag]
 		if !ok {
-			return nil, &UnknownFlagError{Target: name, Arg: "--" + flag}
+			return nil, noFlag(name, "--"+flag)
 		}
 		if !IsValue(mapping) {
 			if inline {
-				return nil, &UnexpectedValueError{Flag: flag}
+				return nil, errors.New("flag --" + flag + " takes no value")
 			}
 			argv = append(argv, mapping...)
 			continue
 		}
 		if !inline {
 			if i+1 == len(args) {
-				return nil, &MissingValueError{Flag: flag}
+				return nil, errors.New("flag --" + flag + " needs a value")
 			}
 			i++
 			value = args[i]

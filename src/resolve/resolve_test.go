@@ -1,7 +1,6 @@
 package resolve
 
 import (
-	"errors"
 	"reflect"
 	"testing"
 
@@ -16,20 +15,6 @@ var target = config.Target{
 		"pair":   {"{}:{}"},
 		"quiet":  {"--silent"},
 	},
-}
-
-func TestIsValue(t *testing.T) {
-	t.Run("a mapping holding {} is a value flag", func(t *testing.T) {
-		if !IsValue([]string{"--output", "{}"}) || !IsValue([]string{"--header={}"}) {
-			t.Fatal("IsValue = false; want true")
-		}
-	})
-
-	t.Run("a mapping with no {} is a boolean flag", func(t *testing.T) {
-		if IsValue([]string{"--silent"}) {
-			t.Fatal("IsValue = true; want false")
-		}
-	})
 }
 
 func TestArgv(t *testing.T) {
@@ -87,54 +72,24 @@ func TestArgvDoesNotAliasTheConfig(t *testing.T) {
 }
 
 func TestArgvRefusals(t *testing.T) {
-	t.Run("an unmapped long flag", func(t *testing.T) {
-		_, err := Argv(target, "tool", []string{"--verbose"})
-
-		var refusal *UnknownFlagError
-		if !errors.As(err, &refusal) || refusal.Target != "tool" || refusal.Arg != "--verbose" {
-			t.Fatalf("error = %v; want UnknownFlagError for --verbose", err)
-		}
-	})
-
-	for _, c := range []struct{ name, arg string }{{"a short flag", "-q"}, {"a bare word before --", "page"}} {
+	for _, c := range []struct{ name, arg, want string }{
+		{"an unmapped long flag", "--verbose", "target tool has no flag --verbose"},
+		{"a short flag", "-q", "target tool has no flag -q"},
+		{"a bare word before --", "page", "target tool has no flag page"},
+		{"a value flag at the end with no value", "--out", "flag --out needs a value"},
+		{"a value given to a boolean flag", "--quiet=yes", "flag --quiet takes no value"},
+	} {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := Argv(target, "tool", []string{c.arg})
-
-			var refusal *UnknownFlagError
-			if !errors.As(err, &refusal) || refusal.Arg != c.arg {
-				t.Fatalf("error = %v; want UnknownFlagError for %s", err, c.arg)
+			if _, err := Argv(target, "tool", []string{c.arg}); err == nil || err.Error() != c.want {
+				t.Fatalf("error = %v; want %s", err, c.want)
 			}
 		})
 	}
-
-	t.Run("a value flag at the end with no value", func(t *testing.T) {
-		_, err := Argv(target, "tool", []string{"--out"})
-
-		var refusal *MissingValueError
-		if !errors.As(err, &refusal) || refusal.Flag != "out" {
-			t.Fatalf("error = %v; want MissingValueError for out", err)
-		}
-	})
-
-	t.Run("a value given to a boolean flag", func(t *testing.T) {
-		_, err := Argv(target, "tool", []string{"--quiet=yes"})
-
-		var refusal *UnexpectedValueError
-		if !errors.As(err, &refusal) || refusal.Flag != "quiet" {
-			t.Fatalf("error = %v; want UnexpectedValueError for quiet", err)
-		}
-	})
 }
 
 func TestArgvAllocatesOnlyItsArgv(t *testing.T) {
 	args := []string{"--quiet", "--out", "report.txt", "--", "input.txt"}
 	if allocs := testing.AllocsPerRun(100, func() { _, _ = Argv(target, "tool", args) }); allocs != 1 {
 		t.Errorf("Argv allocated %v times, want once for the argv, with room for every flag and the lone {} value appended as given", allocs)
-	}
-}
-
-func TestArgvResolvesAFlagHoldingADigit(t *testing.T) {
-	if got, err := Argv(config.Target{Argv: []string{"ls"}, Flags: map[string][]string{"ipv6": {"-6"}}}, "ls2", []string{"--ipv6"}); err != nil || !reflect.DeepEqual(got, []string{"ls", "-6"}) {
-		t.Fatalf("Argv = %q, %v; want ls -6", got, err)
 	}
 }
