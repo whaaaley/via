@@ -226,9 +226,9 @@ The median is 4.0 MiB for via and 1.9 MiB for the wrapper.
 
 <img src="assets/results-size.svg" width="100%" alt="Lines of code of via and Skate">
 
-The chart counts the Go code of both, program and tests apart, without blanks, comments or generated code.
-Skate is smaller, since a database library does most of its work and the chart leaves libraries out, and it has no tests.
-Via's program includes the 218 lines in `bench/` that measure it.
+The chart counts the Go code of both, without tests, blanks, comments or generated code.
+Skate is smaller, since a database library does most of its work and the chart leaves libraries out.
+Via's count includes the 218 lines in `bench/` that measure it.
 `scripts/loc.sh` draws it again from the tracked files.
 
 ## Compared with others
