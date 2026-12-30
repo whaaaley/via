@@ -148,7 +148,6 @@ func runPipeHelper() {
 			}
 		}
 	case "filter-stuck":
-		os.Stdout.WriteString("ready")
 		// Go ends a program whose every goroutine is blocked, so a bare select would not stay stuck.
 		time.Sleep(time.Minute)
 	case "name":
@@ -478,14 +477,7 @@ func TestPipeSignal(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		output, err := filter.StdoutPipe()
-		if err != nil {
-			t.Fatal(err)
-		}
 		if err := filter.Start(); err != nil {
-			t.Fatal(err)
-		}
-		if _, err := io.ReadFull(output, make([]byte, len("ready"))); err != nil {
 			t.Fatal(err)
 		}
 
@@ -511,6 +503,23 @@ func TestPipeSignal(t *testing.T) {
 		code, err := exitCode(target.Wait())
 		if err != nil || code != 128+int(syscall.SIGINT) {
 			t.Fatalf("the target ended with %d, %v; want %d", code, err, 128+int(syscall.SIGINT))
+		}
+	})
+
+	t.Run("keeps SIGINT from a filter that outlives its target", func(t *testing.T) {
+		exe := helper(t, "pipe")
+		reset()
+		defer signal.Reset(syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+		signals := make(chan os.Signal, 2)
+		signals <- syscall.SIGINT
+		signals <- syscall.SIGTERM
+		filter := command(t, exe, "filter-stuck")
+		if err := filter.Start(); err != nil {
+			t.Fatal(err)
+		}
+
+		if code, err := exitCode(waitPassing(signals, filter)); err != nil || code != 128+int(syscall.SIGTERM) {
+			t.Fatalf("the filter ended with %d, %v; want %d", code, err, 128+int(syscall.SIGTERM))
 		}
 	})
 
