@@ -319,7 +319,7 @@ scripts/
   compared               tests each row of the comparison table, on via and on the wrapper
   check                  runs the lint, test, rule and github checks
   loc.sh                 draws results-size.svg, the lines-of-code chart
-.github/workflows/       check.yaml runs the checks, and release.yaml releases main after
+.github/workflows/       the checks, the file names, and the release of main after them
 ```
 
 [Canon](https://github.com/whaaaley/canon) is a separate tool that tests the rules in `.canon/` against the files; `scripts/check decisions` runs it.
@@ -336,6 +336,7 @@ scripts/check github     # the page on GitHub, with gh
 ```
 
 When `lint` names `assets/results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+[Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `names.yaml` runs it on every push: `go run github.com/whaaaley/dogtag@v0.5.0`.
 The tests need no other program and build their files in a temporary folder, except those that load the files in `examples/`.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
