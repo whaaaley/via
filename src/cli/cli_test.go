@@ -212,6 +212,14 @@ flags.header = ["--header", "{}"]
 		}
 	})
 
+	t.Run("prints no output line and no | for a target without a filter", func(t *testing.T) {
+		dir := project(t)
+		help := invoke(t, dir, nil, nil, "tool", "--help").stdout
+		if dry := invoke(t, dir, nil, nil, "--dry-run", "tool").stdout; dry != "tool\n--base\n" || strings.Contains(help, "\noutput") {
+			t.Fatalf("got the dry run %q and the help %q", dry, help)
+		}
+	})
+
 	t.Run("--help after -- is passed through to the target", func(t *testing.T) {
 		got := invoke(t, project(t), nil, nil, "tool", "--", "--help")
 

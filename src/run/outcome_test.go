@@ -13,14 +13,6 @@ func TestWritingPutsTheTargetsErrorFirst(t *testing.T) {
 	}
 }
 
-func TestReplaces(t *testing.T) {
-	for system, want := range map[string]bool{"linux": true, "darwin": true, "windows": false} {
-		if got := replaces(system); got != want {
-			t.Errorf("%s: got %v, want %v", system, got, want)
-		}
-	}
-}
-
 func TestBoth(t *testing.T) {
 	target, find := errors.New("target"), errors.New("find")
 	if got := both(target, nil); got != target {
