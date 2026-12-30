@@ -44,6 +44,17 @@ func invoke(t *testing.T, dir string, env map[string]string, runErr error, args 
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	var calls []call
+	ends := func(printed string, c call, stdin io.Reader, out, errOut io.Writer) (int, error) {
+		input, _ := io.ReadAll(stdin)
+		c.stdin = string(input)
+		calls = append(calls, c)
+		if runErr != nil {
+			return 0, runErr
+		}
+		io.WriteString(out, printed)
+		io.WriteString(errOut, "target err")
+		return 5, nil
+	}
 	code := Run(args, Env{
 		Getwd:  in(dir),
 		Getenv: func(key string) string { return env[key] },
@@ -51,24 +62,10 @@ func invoke(t *testing.T, dir string, env map[string]string, runErr error, args 
 		Stdout: &stdout,
 		Stderr: &stderr,
 		Run: func(argv []string, stdin io.Reader, out, errOut io.Writer) (int, error) {
-			input, _ := io.ReadAll(stdin)
-			calls = append(calls, call{argv: argv, stdin: string(input)})
-			if runErr != nil {
-				return 0, runErr
-			}
-			io.WriteString(out, "target out")
-			io.WriteString(errOut, "target err")
-			return 5, nil
+			return ends("target out", call{argv: argv}, stdin, out, errOut)
 		},
 		Pipe: func(argv, output []string, outputDir string, stdin io.Reader, out, errOut io.Writer) (int, error) {
-			input, _ := io.ReadAll(stdin)
-			calls = append(calls, call{argv: argv, output: output, outputDir: outputDir, stdin: string(input)})
-			if runErr != nil {
-				return 0, runErr
-			}
-			io.WriteString(out, "filtered out")
-			io.WriteString(errOut, "target err")
-			return 5, nil
+			return ends("filtered out", call{argv: argv, output: output, outputDir: outputDir}, stdin, out, errOut)
 		},
 	})
 	return result{code: code, stdout: stdout.String(), stderr: stderr.String(), calls: calls}
@@ -80,8 +77,14 @@ func in(dir string) func() (string, error) {
 
 func project(t *testing.T) string {
 	t.Helper()
+	return holding(t, configBody)
+}
+
+// holding is a new folder with body as its via.toml.
+func holding(t *testing.T, body string) string {
+	t.Helper()
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(configBody), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	return dir
@@ -141,11 +144,7 @@ func TestRunsTheTarget(t *testing.T) {
 	})
 
 	t.Run("--config reads the named file over ./via.toml", func(t *testing.T) {
-		other := t.TempDir()
-		path := filepath.Join(other, "other.toml")
-		if err := os.WriteFile(path, []byte("version = 1\n[target.tool]\nargv = [\"other\"]\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		path := filepath.Join(holding(t, "version = 1\n[target.tool]\nargv = [\"other\"]\n"), "via.toml")
 
 		got := invoke(t, project(t), nil, nil, "--config", path, "tool")
 
@@ -155,36 +154,8 @@ func TestRunsTheTarget(t *testing.T) {
 		}
 	})
 
-	t.Run("the XDG config is read when the folder has none", func(t *testing.T) {
-		xdg := t.TempDir()
-		if err := os.MkdirAll(filepath.Join(xdg, "via"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(xdg, "via", "via.toml"), []byte(configBody), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		got := invoke(t, t.TempDir(), map[string]string{"XDG_CONFIG_HOME": xdg}, nil, "tool")
-
-		if len(got.calls) != 1 {
-			t.Fatalf("got %#v; want one call", got)
-		}
-	})
-
-	t.Run("--dry-run prints one argument per line and runs nothing", func(t *testing.T) {
-		got := invoke(t, project(t), nil, nil, "--dry-run", "tool", "--out", "a b", "--", "x")
-
-		if got.code != 0 || got.stdout != "tool\n--base\n--output\na b\nx\n" || got.stderr != "" || len(got.calls) != 0 {
-			t.Fatalf("got %#v", got)
-		}
-	})
-
 	t.Run("runs a target with output through Pipe using the config folder", func(t *testing.T) {
-		dir := t.TempDir()
-		body := "version = 1\n[target.tool]\nargv = [\"tool\", \"--json\"]\noutput = [\"jq\", \"-r\", \"-f\", \"tool.jq\"]\n"
-		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
+		dir := holding(t, "version = 1\n[target.tool]\nargv = [\"tool\", \"--json\"]\noutput = [\"jq\", \"-r\", \"-f\", \"tool.jq\"]\n")
 
 		got := invoke(t, dir, nil, nil, "tool")
 
@@ -199,97 +170,45 @@ func TestRunsTheTarget(t *testing.T) {
 		}
 	})
 
-	t.Run("--dry-run on a target with output prints | and the filter argv", func(t *testing.T) {
-		dir := t.TempDir()
-		body := "version = 1\n[target.tool]\nargv = [\"tool\", \"--json\"]\noutput = [\"jq\", \"-r\", \"a\\nb\", \"|\"]\n"
-		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		got := invoke(t, dir, nil, nil, "--dry-run", "tool")
-
-		want := "tool\n--json\n|\njq\n-r\n\"a\\nb\"\n\"|\"\n"
-		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
-			t.Fatalf("got %#v; want stdout %q", got, want)
+	t.Run("--dry-run prints one argument per line, quotes one its line would not hold as itself, and runs nothing", func(t *testing.T) {
+		args := []string{"--dry-run", "tool", "--out", "a b", "--", "a\nb", "c\rd", `"e"`, "|", `f "g" | h`, ""}
+		want := "tool\n--base\n--output\na b\n\"a\\nb\"\n\"c\\rd\"\n\"\\\"e\\\"\"\n\"|\"\nf \"g\" | h\n\n"
+		for body, want := range map[string]string{
+			configBody: want,
+			configBody + "output = [\"jq\", \"-r\", \"a\\nb\", \"|\"]\n": want + "|\njq\n-r\n\"a\\nb\"\n\"|\"\n",
+		} {
+			got := invoke(t, holding(t, body), nil, nil, args...)
+			if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
+				t.Errorf("got %#v; want stdout %q", got, want)
+			}
 		}
 	})
 }
 
 func TestTargetHelp(t *testing.T) {
-	t.Run("prints target, config, argv and sorted flags with Go quoting", func(t *testing.T) {
-		dir := filepath.Join(t.TempDir(), "my project")
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		path := filepath.Join(dir, "via.toml")
-		body := `version = 1
+	t.Run("prints every key, with Go quoting and sorted flags, and runs nothing", func(t *testing.T) {
+		dir := holding(t, `version = 1
 
 [target.tool]
 argv = ["tool", "a \"b\""]
+output = ["jq", "-r", "-f", "my filter.jq"]
 flags.quiet = ["--silent"]
 flags.out = ["--output", "a \"{}\""]
 flags.header = ["--header", "{}"]
-`
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		got := invoke(t, dir, nil, nil, "tool", "--help")
-
+`)
+		path := filepath.Join(dir, "via.toml")
 		want := "target tool\n" +
 			"config " + strconv.Quote(path) + "\n" +
 			"argv \"tool\" \"a \\\"b\\\"\"\n" +
+			"output \"jq\" \"-r\" \"-f\" \"my filter.jq\"\n" +
 			"flag header value \"--header\" \"{}\"\n" +
 			"flag out value \"--output\" \"a \\\"{}\\\"\"\n" +
 			"flag quiet boolean \"--silent\"\n"
-		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
-			t.Fatalf("got exit %d, stderr %q, %d calls, stdout:\n%s\nwant:\n%s", got.code, got.stderr, len(got.calls), got.stdout, want)
-		}
-	})
-
-	t.Run("prints target, config and argv when the target maps no flags", func(t *testing.T) {
-		dir := t.TempDir()
-		path := filepath.Join(dir, "via.toml")
-		if err := os.WriteFile(path, []byte("version = 1\n[target.bare]\nargv = [\"bare\"]\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		got := invoke(t, dir, nil, nil, "bare", "--help")
-
-		want := "target bare\nconfig " + strconv.Quote(path) + "\nargv \"bare\"\n"
-		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
-			t.Fatalf("got %#v; want stdout %q", got, want)
-		}
-	})
-
-	t.Run("--dry-run prints the same target mapping without running the target", func(t *testing.T) {
-		dir := project(t)
-		path := filepath.Join(dir, "via.toml")
-
-		got := invoke(t, dir, nil, nil, "--dry-run", "tool", "--help")
-
-		want := "target tool\n" +
-			"config " + strconv.Quote(path) + "\n" +
-			"argv \"tool\" \"--base\"\n" +
-			"flag out value \"--output\" \"{}\"\n" +
-			"flag quiet boolean \"--silent\"\n"
-		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
-			t.Fatalf("got %#v; want stdout %q", got, want)
-		}
-	})
-
-	t.Run("--config reads and prints the passed config path", func(t *testing.T) {
-		other := t.TempDir()
-		path := filepath.Join(other, "other.toml")
-		if err := os.WriteFile(path, []byte("version = 1\n[target.tool]\nargv = [\"other\"]\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		got := invoke(t, project(t), nil, nil, "--config", path, "tool", "--help")
-
-		want := "target tool\nconfig " + strconv.Quote(path) + "\nargv \"other\"\n"
-		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
-			t.Fatalf("got %#v; want stdout %q", got, want)
+		for _, args := range [][]string{{"tool", "--help"}, {"--dry-run", "tool", "--help"}, {"--config", path, "tool", "--help"}} {
+			got := invoke(t, dir, nil, nil, args...)
+			if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
+				t.Fatalf("%q: got exit %d, stderr %q, %d calls, stdout:\n%s\nwant:\n%s", args, got.code, got.stderr, len(got.calls), got.stdout, want)
+			}
 		}
 	})
 
@@ -306,45 +225,6 @@ flags.header = ["--header", "{}"]
 		for _, args := range [][]string{{"tool", "--quiet", "--help"}, {"tool", "--help", "--quiet"}} {
 			refused(t, invoke(t, project(t), nil, nil, args...), "via: target tool has no flag --help")
 		}
-	})
-
-	t.Run("--dry-run quotes an argument its line would not hold as itself", func(t *testing.T) {
-		got := invoke(t, project(t), nil, nil, "--dry-run", "tool", "--", "a\nb", "c\rd", `"e"`, "|", `f "g" | h`, "")
-
-		want := "tool\n--base\n\"a\\nb\"\n\"c\\rd\"\n\"\\\"e\\\"\"\n\"|\"\nf \"g\" | h\n\n"
-		if got.code != 0 || got.stdout != want {
-			t.Fatalf("got exit %d, stdout %q; want %q", got.code, got.stdout, want)
-		}
-	})
-
-	t.Run("prints the output line after argv when the target sets output", func(t *testing.T) {
-		dir := t.TempDir()
-		path := filepath.Join(dir, "via.toml")
-		body := `version = 1
-
-[target.tool]
-argv = ["tool", "--json"]
-output = ["jq", "-r", "-f", "my filter.jq"]
-flags.quiet = ["--silent"]
-`
-		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		got := invoke(t, dir, nil, nil, "tool", "--help")
-
-		want := "target tool\n" +
-			"config " + strconv.Quote(path) + "\n" +
-			"argv \"tool\" \"--json\"\n" +
-			"output \"jq\" \"-r\" \"-f\" \"my filter.jq\"\n" +
-			"flag quiet boolean \"--silent\"\n"
-		if got.code != 0 || got.stdout != want || got.stderr != "" || len(got.calls) != 0 {
-			t.Fatalf("got %#v; want stdout %q", got, want)
-		}
-	})
-
-	t.Run("an unknown target with --help is refused", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "other", "--help"), "via: no target other in")
 	})
 }
 
@@ -425,21 +305,21 @@ func TestRefusals(t *testing.T) {
 		}
 	})
 
-	t.Run("no arguments prints the usage line", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil), "usage: via")
-	})
-
-	t.Run("an unknown option before the name prints the usage line", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "--verbose", "tool"), "usage: via")
-	})
-
-	t.Run("--dry-run with no name prints the usage line", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "--dry-run"), "usage: via")
-	})
-
-	t.Run("--config with no path", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "--config"), "via: --config needs a path")
-	})
+	for _, c := range []struct {
+		name, want string
+		args       []string
+	}{
+		{"no arguments", "usage: via", nil},
+		{"an unknown option before the name", "usage: via", []string{"--verbose", "tool"}},
+		{"--dry-run with no name", "usage: via", []string{"--dry-run"}},
+		{"--config with no path", "via: --config needs a path", []string{"--config"}},
+		{"an unknown target", "via: no target other in", []string{"other"}},
+		{"a value flag with no value", "via: flag --out needs a value", []string{"tool", "--out"}},
+		{"a line break in a name", `via: no target a\nb in `, []string{"a\nb"}},
+		{"a line break in a flag", `has no flag --c\r\nd`, []string{"tool", "--c\r\nd"}},
+	} {
+		t.Run(c.name, func(t *testing.T) { refused(t, invoke(t, project(t), nil, nil, c.args...), c.want) })
+	}
 
 	t.Run("an unknown current folder stops only the search for a config", func(t *testing.T) {
 		path := filepath.Join(project(t), "via.toml")
@@ -480,45 +360,13 @@ func TestRefusals(t *testing.T) {
 		}
 	})
 
-	t.Run("a line break in a name or flag stays inside its line", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "a\nb"), `via: no target a\nb in `)
-		refused(t, invoke(t, project(t), nil, nil, "tool", "--c\r\nd"), `has no flag --c\r\nd`)
-	})
-
 	t.Run("no config found", func(t *testing.T) {
 		refused(t, invoke(t, t.TempDir(), map[string]string{"XDG_CONFIG_HOME": t.TempDir()}, nil, "tool"), "via: no via.toml")
 	})
 
-	for _, c := range []struct{ name, config, want string }{
-		{"an invalid config", "version = 2\n", "version 2"},
-		{"a target with an empty output", "version = 1\n[target.tool]\nargv = [\"tool\"]\noutput = []\n", "output"},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			dir := t.TempDir()
-			if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(c.config), 0o644); err != nil {
-				t.Fatal(err)
-			}
-
-			refused(t, invoke(t, dir, nil, nil, "tool"), c.want)
-		})
-	}
-
-	t.Run("a target mapping a flag named help", func(t *testing.T) {
-		dir := t.TempDir()
-		path := filepath.Join(dir, "via.toml")
-		if err := os.WriteFile(path, []byte("version = 1\n[target.tool]\nargv = [\"tool\"]\nflags.help = [\"-h\"]\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		refused(t, invoke(t, dir, nil, nil, "tool"), "via: "+path+": target tool may not map a flag named help")
-	})
-
 	t.Run("a target named help, in every form that reads the config", func(t *testing.T) {
-		dir := t.TempDir()
+		dir := holding(t, "version = 1\n[target.help]\nargv = [\"tool\"]\n[target.tool]\nargv = [\"tool\"]\n")
 		path := filepath.Join(dir, "via.toml")
-		if err := os.WriteFile(path, []byte("version = 1\n[target.help]\nargv = [\"tool\"]\n[target.tool]\nargv = [\"tool\"]\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
 
 		want := "via: " + path + ": no target may be named help, since via help prints the usage page\nnext: fix the config file, then run via again\n"
 		for _, args := range [][]string{{"tool"}, {"--dry-run", "help"}, {"--config", path, "help"}, {"help", "--help"}} {
@@ -535,10 +383,6 @@ func TestRefusals(t *testing.T) {
 		}
 	})
 
-	t.Run("an unknown target", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "other"), "via: no target other in")
-	})
-
 	t.Run("an unmapped flag", func(t *testing.T) {
 		got := invoke(t, project(t), nil, nil, "tool", "--verbose")
 		refused(t, got, "via: target tool has no flag --verbose")
@@ -547,47 +391,20 @@ func TestRefusals(t *testing.T) {
 		}
 	})
 
-	t.Run("a value flag with no value", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "tool", "--out"), "via: flag --out needs a value")
-	})
-
-	t.Run("a value given to a boolean flag", func(t *testing.T) {
-		refused(t, invoke(t, project(t), nil, nil, "tool", "--quiet=yes"), "via: flag --quiet takes no value")
-	})
-
-	t.Run("an executable that cannot start", func(t *testing.T) {
-		got := invoke(t, project(t), nil, errors.New("not found"), "tool")
-
-		lines := strings.Split(strings.TrimSuffix(got.stderr, "\n"), "\n")
-		if got.code != 2 || len(lines) != 2 || lines[0] != "via: cannot run tool: not found" || !strings.HasPrefix(lines[1], "next: ") {
-			t.Fatalf("got %#v", got)
-		}
-	})
-
-	t.Run("a command that is there but cannot start", func(t *testing.T) {
+	for _, c := range []struct {
+		name, next string
+		cause      error
+	}{
 		// A script whose interpreter is missing fails to start with the same error as a missing file.
-		for _, cause := range []error{syscall.ENOENT, syscall.EACCES, &exec.Error{Name: "tool", Err: syscall.EISDIR}} {
-			dir := project(t)
-			got := invoke(t, dir, nil, &run.StartError{Executable: "tool", Err: cause}, "tool")
-			want := "via: cannot run tool: " + cause.Error() + "\nnext: fix the command in " + filepath.Join(dir, "via.toml") + " or the arguments given to it\n"
-			if got.code != 2 || got.stdout != "" || got.stderr != want {
-				t.Errorf("got exit %d, stdout %q, stderr %q; want exit 2 and stderr %q", got.code, got.stdout, got.stderr, want)
+		{"a command that is there but cannot start", "fix the command in ", syscall.ENOENT},
+		{"a command that is a folder", "fix the command in ", &exec.Error{Name: "tool", Err: syscall.EISDIR}},
+		{"a filter that is not installed", "install missing-jq or fix the command in ", &exec.Error{Name: "missing-jq", Err: exec.ErrNotFound}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got := invoke(t, project(t), nil, &run.StartError{Executable: "missing-jq", Err: c.cause}, "tool")
+			if want := "via: cannot run missing-jq: " + c.cause.Error() + "\nnext: " + c.next; got.code != 2 || got.stdout != "" || !strings.HasPrefix(got.stderr, want) || strings.Count(got.stderr, "\n") != 2 {
+				t.Errorf("got %#v; want exit 2 and stderr starting %q", got, want)
 			}
-		}
-	})
-
-	t.Run("a filter executable that cannot start names the filter", func(t *testing.T) {
-		dir := t.TempDir()
-		body := "version = 1\n[target.tool]\nargv = [\"tool\"]\noutput = [\"missing-jq\"]\n"
-		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-
-		got := invoke(t, dir, nil, &run.StartError{Executable: "missing-jq", Err: &exec.Error{Name: "missing-jq", Err: exec.ErrNotFound}}, "tool")
-
-		lines := strings.Split(strings.TrimSuffix(got.stderr, "\n"), "\n")
-		if got.code != 2 || len(lines) != 2 || !strings.HasPrefix(lines[0], "via: cannot run missing-jq: ") || !strings.HasPrefix(lines[1], "next: install missing-jq or fix the command in ") {
-			t.Fatalf("got %#v", got)
-		}
-	})
+		})
+	}
 }

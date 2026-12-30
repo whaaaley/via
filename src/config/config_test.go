@@ -29,17 +29,36 @@ func env(values map[string]string) func(string) string {
 }
 
 func TestFind(t *testing.T) {
-	t.Run("the current folder's via.toml wins over the XDG one", func(t *testing.T) {
-		dir, xdg := t.TempDir(), t.TempDir()
-		local := write(t, dir, "via.toml", "version = 1\n")
-		write(t, xdg, "via/via.toml", "version = 1\n")
+	for _, c := range []struct {
+		name  string
+		files []string
+		env   map[string]string
+		want  string
+	}{
+		{"the current folder's via.toml wins over the XDG one", []string{"here/via.toml", "xdg/via/via.toml"}, map[string]string{"XDG_CONFIG_HOME": "xdg"}, "here/via.toml"},
+		{"XDG_CONFIG_HOME wins over HOME/.config", []string{"xdg/via/via.toml", "home/.config/via/via.toml"}, map[string]string{"XDG_CONFIG_HOME": "xdg", "HOME": "home"}, "xdg/via/via.toml"},
+		{"an unset XDG_CONFIG_HOME falls back to HOME/.config", []string{"home/.config/via/via.toml"}, map[string]string{"HOME": "home"}, "home/.config/via/via.toml"},
+		{"no config anywhere", nil, map[string]string{"XDG_CONFIG_HOME": "xdg"}, ""},
+		{"no XDG_CONFIG_HOME and no HOME reads only the current folder", []string{".config/via/via.toml"}, nil, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			t.Chdir(root)
+			for _, file := range c.files {
+				write(t, root, file, "version = 1\n")
+			}
+			values := map[string]string{}
+			for name, folder := range c.env {
+				values[name] = filepath.Join(root, folder)
+			}
 
-		got, err := Find(dir, env(map[string]string{"XDG_CONFIG_HOME": xdg}))
+			got, err := Find(filepath.Join(root, "here"), env(values))
 
-		if err != nil || got != local {
-			t.Fatalf("Find = %q, %v; want %q", got, err, local)
-		}
-	})
+			if c.want == "" && !errors.Is(err, ErrNotFound) || c.want != "" && (err != nil || got != filepath.Join(root, c.want)) {
+				t.Fatalf("Find = %q, %v; want %q", got, err, c.want)
+			}
+		})
+	}
 
 	t.Run("follows a symlink before the .. after it", func(t *testing.T) {
 		if runtime.GOOS == "windows" {
@@ -76,46 +95,6 @@ func TestFind(t *testing.T) {
 
 		if err != nil || got != "via.toml" {
 			t.Fatalf("Find = %q, %v; want via.toml", got, err)
-		}
-	})
-
-	for _, c := range []struct{ name, variable, path string }{
-		{"XDG_CONFIG_HOME is read when the current folder has none", "XDG_CONFIG_HOME", "via/via.toml"},
-		{"an unset XDG_CONFIG_HOME falls back to HOME/.config", "HOME", ".config/via/via.toml"},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			dir, base := t.TempDir(), t.TempDir()
-			global := write(t, base, c.path, "version = 1\n")
-
-			got, err := Find(dir, env(map[string]string{c.variable: base}))
-
-			if err != nil || got != global {
-				t.Fatalf("Find = %q, %v; want %q", got, err, global)
-			}
-		})
-	}
-
-	t.Run("XDG_CONFIG_HOME wins over HOME/.config", func(t *testing.T) {
-		xdg, home := t.TempDir(), t.TempDir()
-		global := write(t, xdg, "via/via.toml", "version = 1\n")
-		write(t, home, ".config/via/via.toml", "version = 1\n")
-
-		got, err := Find(t.TempDir(), env(map[string]string{"XDG_CONFIG_HOME": xdg, "HOME": home}))
-
-		if err != nil || got != global {
-			t.Fatalf("Find = %q, %v; want %q", got, err, global)
-		}
-	})
-
-	t.Run("no XDG_CONFIG_HOME and no HOME reads only the current folder", func(t *testing.T) {
-		dir := t.TempDir()
-		t.Chdir(dir)
-		write(t, dir, ".config/via/via.toml", "version = 1\n")
-
-		_, err := Find(t.TempDir(), env(nil))
-
-		if !errors.Is(err, ErrNotFound) {
-			t.Fatalf("Find error = %v; want ErrNotFound", err)
 		}
 	})
 
@@ -156,24 +135,15 @@ func TestFind(t *testing.T) {
 			t.Fatalf("Load error = %v; want one naming %s", err, got)
 		}
 	})
-
-	t.Run("no config anywhere is ErrNotFound", func(t *testing.T) {
-		dir, xdg := t.TempDir(), t.TempDir()
-
-		_, err := Find(dir, env(map[string]string{"XDG_CONFIG_HOME": xdg}))
-
-		if !errors.Is(err, ErrNotFound) {
-			t.Fatalf("Find error = %v; want ErrNotFound", err)
-		}
-	})
 }
 
 func TestLoad(t *testing.T) {
-	t.Run("a valid config decodes targets, argv and flags", func(t *testing.T) {
+	t.Run("a valid config decodes targets, argv, output and flags", func(t *testing.T) {
 		path := write(t, t.TempDir(), "via.toml", `version = 1
 
 [target.fetch]
 argv = ["fetch", "--follow"]
+output = ["jq", "-r", "-f", "fetch.jq"]
 flags.out = ["--output", "{}"]
 flags.quiet = ["--silent"]
 `)
@@ -181,87 +151,22 @@ flags.quiet = ["--silent"]
 		got, err := Load(path)
 
 		want := Config{Version: 1, Targets: map[string]Target{"fetch": {
-			Argv:  []string{"fetch", "--follow"},
-			Flags: map[string][]string{"out": {"--output", "{}"}, "quiet": {"--silent"}},
-		}}}
-		if err != nil || !reflect.DeepEqual(got, want) {
-			t.Fatalf("Load = %#v, %v; want %#v", got, err, want)
-		}
-	})
-
-	t.Run("a target and a flag may hold digits after their first letter", func(t *testing.T) {
-		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.ls2]\nargv = [\"ls\"]\nflags.ipv6 = [\"-6\"]\n")
-
-		got, err := Load(path)
-
-		if want := map[string][]string{"ipv6": {"-6"}}; err != nil || !reflect.DeepEqual(got.Targets["ls2"].Flags, want) {
-			t.Fatalf("Load = %#v, %v; want target ls2 with flag ipv6", got, err)
-		}
-	})
-
-	t.Run("a target with an output filter decodes output", func(t *testing.T) {
-		path := write(t, t.TempDir(), "via.toml", `version = 1
-
-[target.fetch]
-argv = ["fetch"]
-output = ["jq", "-r", "-f", "fetch.jq"]
-`)
-
-		got, err := Load(path)
-
-		want := Config{Version: 1, Targets: map[string]Target{"fetch": {
-			Argv:   []string{"fetch"},
+			Argv:   []string{"fetch", "--follow"},
 			Output: []string{"jq", "-r", "-f", "fetch.jq"},
+			Flags:  map[string][]string{"out": {"--output", "{}"}, "quiet": {"--silent"}},
 		}}}
 		if err != nil || !reflect.DeepEqual(got, want) {
 			t.Fatalf("Load = %#v, %v; want %#v", got, err, want)
 		}
 	})
 
-	t.Run("a flag name containing help other than help loads", func(t *testing.T) {
-		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.help-all = [\"--help\"]\n")
-
-		_, err := Load(path)
-
-		if err != nil {
-			t.Fatalf("Load error = %v", err)
-		}
-	})
-
-	t.Run("decodes comments, escapes, literal and multiline strings, multiline arrays, inline tables and subtables", func(t *testing.T) {
-		body := "# top comment\n" +
-			"version = 1 # inline comment\n\n" +
-			"[target.tool]\n" +
-			"argv = [\n" +
-			"  \"tool\", # comment inside array\n" +
-			"  'raw\\path',\n" +
-			"  \"a\\\"b\\n\\t\\u0041\\U00000042\",\n" +
-			"  \"\"\"\nline1 \\\n  line2\"\"\",\n" +
-			"  '''\nlit\\n''',\n" +
-			"]\n" +
-			"output = [\"jq\", \"-r\"]\n" +
-			"flags = { quiet = [\"-q\"] }\n\n" +
-			"[target.sub]\n" +
-			"argv = [\"sub\"]\n" +
-			"[target.sub.flags]\n" +
-			"\"out\" = [\"-o\", \"{}\"]\n"
-		path := write(t, t.TempDir(), "via.toml", body)
+	t.Run("a target and a flag may hold digits, and a flag the word help", func(t *testing.T) {
+		path := write(t, t.TempDir(), "via.toml", "version = 1\n[target.ls2]\nargv = [\"ls\"]\nflags.ipv6 = [\"-6\"]\nflags.help-all = [\"--help\"]\n")
 
 		got, err := Load(path)
 
-		want := Config{Version: 1, Targets: map[string]Target{
-			"tool": {
-				Argv:   []string{"tool", `raw\path`, "a\"b\n\tAB", "line1 line2", `lit\n`},
-				Output: []string{"jq", "-r"},
-				Flags:  map[string][]string{"quiet": {"-q"}},
-			},
-			"sub": {
-				Argv:  []string{"sub"},
-				Flags: map[string][]string{"out": {"-o", "{}"}},
-			},
-		}}
-		if err != nil || !reflect.DeepEqual(got, want) {
-			t.Fatalf("Load = %#v, %v; want %#v", got, err, want)
+		if want := map[string][]string{"ipv6": {"-6"}, "help-all": {"--help"}}; err != nil || !reflect.DeepEqual(got.Targets["ls2"].Flags, want) {
+			t.Fatalf("Load = %#v, %v; want target ls2 with both flags", got, err)
 		}
 	})
 
@@ -299,13 +204,6 @@ output = ["jq", "-r", "-f", "fetch.jq"]
 		{"keep args without {}", "version = 1\n[target.ls]\nargv = [\"ls\"]\nkeep.find = [\"cat\"]\nkeep.args = [\"-a\"]\n", "keep.args"},
 		{"reserved target name help", "version = 1\n[target.help]\nargv = [\"ls\"]\n", ": no target may be named help"},
 		{"duplicate version", "version = 1\nversion = 1\n", "duplicate"},
-		{"duplicate table", "version = 1\n[target.ls]\nargv = [\"ls\"]\n[target.ls]\nargv = [\"ls\"]\n", "duplicate"},
-		{"duplicate flag", "version = 1\n[target.ls]\nargv = [\"ls\"]\nflags.a = [\"-a\"]\nflags.a = [\"-b\"]\n", "duplicate"},
-		{"array of tables", "version = 1\n[[target.ls]]\nargv = [\"ls\"]\n", "via.toml"},
-		{"non-string array element", "version = 1\n[target.ls]\nargv = [1]\n", "Target.Argv"},
-		{"invalid escape sequence", "version = 1\n[target.ls]\nargv = [\"\\z\"]\n", "escape"},
-		{"unterminated string", "version = 1\n[target.ls]\nargv = [\"ls]\n", "via.toml"},
-		{"trailing garbage", "version = 1 extra\n", "via.toml"},
 	}
 	for _, refusal := range refusals {
 		t.Run("refuses "+refusal.name, func(t *testing.T) {

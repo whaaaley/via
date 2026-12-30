@@ -49,11 +49,7 @@ func (k kept) via(args ...string) (result, []string) {
 
 func TestKeep(t *testing.T) {
 	setup := func(t *testing.T) kept {
-		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "via.toml"), []byte(keepBody), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return kept{dir: dir, state: t.TempDir()}
+		return kept{dir: holding(t, keepBody), state: t.TempDir()}
 	}
 	expect := func(t *testing.T, k kept, want ...string) {
 		t.Helper()

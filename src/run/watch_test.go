@@ -30,7 +30,7 @@ func TestWatch(t *testing.T) {
 		{"outlives a signal it passes on", []string{"target-caught", "15"}, nil, []string{"filter", "0", ""}, 7, caught, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			exe := helper(t, "pipe", "0")
+			exe := helper(t, "pipe")
 			run := func(args []string) []string {
 				if args == nil {
 					return nil
@@ -51,7 +51,7 @@ func TestWatch(t *testing.T) {
 	whole := "filtered::" + strings.Repeat("x", 4<<20)
 
 	t.Run("reads all the output when the filter stops early", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
+		exe := helper(t, "pipe")
 		found, code, err := Watch([]string{exe, "target-stream"}, []string{exe, "filter-quit", "9", ""}, []string{exe, "filter", "0", ""}, t.TempDir(), nil, io.Discard, io.Discard)
 		if err != nil || code != 9 || string(found) != whole {
 			t.Fatalf("Watch = %d bytes, %d, %v; want %d bytes and the filter's 9", len(found), code, err, len(whole))
@@ -59,7 +59,7 @@ func TestWatch(t *testing.T) {
 	})
 
 	t.Run("reads all the output when nobody reads stdout", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
+		exe := helper(t, "pipe")
 		r, w, err := os.Pipe()
 		if err != nil {
 			t.Fatal(err)
@@ -73,7 +73,7 @@ func TestWatch(t *testing.T) {
 	})
 
 	t.Run("a stdout that cannot be written is an OutputError and loses no value", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
+		exe := helper(t, "pipe")
 		full := writer(func([]byte) (int, error) { return 0, syscall.ENOSPC })
 
 		found, _, err := Watch([]string{exe, "target", "0", "", "a"}, nil, []string{exe, "filter", "0", ""}, t.TempDir(), nil, full, io.Discard)
@@ -85,7 +85,7 @@ func TestWatch(t *testing.T) {
 	})
 
 	t.Run("a find that stops reading early is still read", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
+		exe := helper(t, "pipe")
 		dir := t.TempDir()
 		found, _, err := Watch([]string{exe, "target-stream"}, nil, []string{exe, "target-cwd"}, dir, nil, io.Discard, io.Discard)
 		if err != nil || string(found) != dir {
@@ -94,9 +94,9 @@ func TestWatch(t *testing.T) {
 	})
 
 	t.Run("a missing find runs no target", func(t *testing.T) {
-		exe := helper(t, "pipe", "0")
+		exe := helper(t, "pipe")
 		touched := filepath.Join(t.TempDir(), "ran")
-		_, _, err := Watch([]string{exe, "target-touch", touched}, nil, []string{"via-no-such-command"}, t.TempDir(), nil, io.Discard, io.Discard)
+		_, _, err := Watch([]string{exe, "touch", touched}, nil, []string{"via-no-such-command"}, t.TempDir(), nil, io.Discard, io.Discard)
 		if _, statErr := os.Stat(touched); !NotFound(err) || statErr == nil {
 			t.Fatalf("Watch error = %v, and the target's file: %v", err, statErr)
 		}

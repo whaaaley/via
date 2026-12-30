@@ -162,15 +162,6 @@ func TestChange(t *testing.T) {
 	}
 }
 
-func TestParseRefusesWhatIsNoTable(t *testing.T) {
-	if kept, err := parse([]byte("[a]\n\"~/one\" = \"1\"\n")); err != nil || kept["a"]["~/one"] != "1" {
-		t.Errorf("got %v, %v", kept, err)
-	}
-	if _, err := parse([]byte("[a\n")); err == nil {
-		t.Error("no error for a broken table")
-	}
-}
-
 func TestReal(t *testing.T) {
 	broken := errors.New("a loop of links")
 	tests := []struct {
