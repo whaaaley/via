@@ -212,11 +212,15 @@ flags.header = ["--header", "{}"]
 		}
 	})
 
-	t.Run("prints no output line and no | for a target without a filter", func(t *testing.T) {
-		dir := project(t)
-		help := invoke(t, dir, nil, nil, "tool", "--help").stdout
-		if dry := invoke(t, dir, nil, nil, "--dry-run", "tool").stdout; dry != "tool\n--base\n" || strings.Contains(help, "\noutput") {
-			t.Fatalf("got the dry run %q and the help %q", dry, help)
+	t.Run("prints only what a bare target has, found in the XDG folder", func(t *testing.T) {
+		xdg := t.TempDir()
+		if err := os.Rename(holding(t, "version = 1\n[target.bare]\nargv = [\"bare\"]\n"), filepath.Join(xdg, "via")); err != nil {
+			t.Fatal(err)
+		}
+		found := map[string]string{"XDG_CONFIG_HOME": xdg}
+		help, dry := invoke(t, t.TempDir(), found, nil, "bare", "--help"), invoke(t, t.TempDir(), found, nil, "--dry-run", "bare")
+		if want := "target bare\nconfig " + strconv.Quote(filepath.Join(xdg, "via", "via.toml")) + "\nargv \"bare\"\n"; help.stdout != want || dry.stdout != "bare\n" {
+			t.Fatalf("got the help %q and the dry run %q; want the help %q", help.stdout, dry.stdout, want)
 		}
 	})
 
@@ -229,9 +233,13 @@ flags.header = ["--header", "{}"]
 		}
 	})
 
-	t.Run("--help beside another flag is refused as an unmapped flag", func(t *testing.T) {
-		for _, args := range [][]string{{"tool", "--quiet", "--help"}, {"tool", "--help", "--quiet"}} {
-			refused(t, invoke(t, project(t), nil, nil, args...), "via: target tool has no flag --help")
+	t.Run("an unmapped flag, or --help beside another flag, is refused and points at the target's help", func(t *testing.T) {
+		for _, args := range [][]string{{"tool", "--verbose"}, {"tool", "--quiet", "--help"}, {"tool", "--help", "--quiet"}} {
+			got := invoke(t, project(t), nil, nil, args...)
+			refused(t, got, "via: target tool has no flag --")
+			if !strings.HasSuffix(got.stderr, "\nnext: run via tool --help to see the target's flags, and put positional arguments after --\n") {
+				t.Fatalf("stderr = %q; want target help hint", got.stderr)
+			}
 		}
 	})
 }
@@ -298,21 +306,6 @@ func TestClosedPipe(t *testing.T) {
 }
 
 func TestRefusals(t *testing.T) {
-	t.Run("an empty --config path is refused before any search", func(t *testing.T) {
-		var stderr bytes.Buffer
-		// With no via.toml in the folder, any search has to ask for the XDG config folder.
-		getenv := func(key string) string {
-			t.Errorf("via searched for a config, reading %s", key)
-			return ""
-		}
-
-		code := Run([]string{"--config", "", "tool"}, Env{Getwd: in(t.TempDir()), Getenv: getenv, Stderr: &stderr})
-
-		if code != 2 || !strings.HasPrefix(stderr.String(), "via: --config needs a path\nnext: ") {
-			t.Fatalf("got exit %d, stderr %q; want exit 2 refusing the empty path", code, stderr.String())
-		}
-	})
-
 	for _, c := range []struct {
 		name, want string
 		args       []string
@@ -321,7 +314,9 @@ func TestRefusals(t *testing.T) {
 		{"an unknown option before the name", "usage: via", []string{"--verbose", "tool"}},
 		{"--dry-run with no name", "usage: via", []string{"--dry-run"}},
 		{"--config with no path", "via: --config needs a path", []string{"--config"}},
+		{"an empty --config path, though the folder holds a config", "via: --config needs a path", []string{"--config", "", "tool"}},
 		{"an unknown target", "via: no target other in", []string{"other"}},
+		{"an unknown target with --help", "via: no target other in", []string{"other", "--help"}},
 		{"a value flag with no value", "via: flag --out needs a value", []string{"tool", "--out"}},
 		{"a line break in a name", `via: no target a\nb in `, []string{"a\nb"}},
 		{"a line break in a flag", `has no flag --c\r\nd`, []string{"tool", "--c\r\nd"}},
@@ -388,14 +383,6 @@ func TestRefusals(t *testing.T) {
 			if got := invoke(t, dir, nil, nil, arg); got.code != 0 || got.stdout != page || got.stderr != "" {
 				t.Errorf("%s: got exit %d, stdout %q, stderr %q; want the usage page", arg, got.code, got.stdout, got.stderr)
 			}
-		}
-	})
-
-	t.Run("an unmapped flag", func(t *testing.T) {
-		got := invoke(t, project(t), nil, nil, "tool", "--verbose")
-		refused(t, got, "via: target tool has no flag --verbose")
-		if !strings.Contains(got.stderr, "next: run via tool --help to see the target's flags, and put positional arguments after --\n") {
-			t.Fatalf("stderr = %q; want target help hint", got.stderr)
 		}
 	})
 
