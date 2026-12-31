@@ -67,11 +67,6 @@ why = "Each project's CI runs its own checks and builds; via, canon and treescan
 verdict = "project"
 behavior = "which checks each project's CI runs"
 
-[[files.".github/workflows/check.yaml".9a6b110c7bed]]
-why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
-verdict = "project"
-behavior = "which checks each project's CI runs"
-
 [[files.".github/workflows/check.yaml".9af785008cd4]]
 why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
@@ -241,22 +236,17 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
-[[files."scripts/check".098dc78b1fa2]]
-why = "saga builds Rust and via builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs via's own lint, test and rule checks"
-
-[[files."scripts/check".14610e0a5675]]
-why = "saga builds Rust and via builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs via's own lint, test and rule checks"
-
 [[files."scripts/check".1602fa2539dd]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 
 [[files."scripts/check".1952ced20055]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".27ff0e43a75a]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
@@ -276,17 +266,22 @@ why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 
-[[files."scripts/check".6cabd22e3ed4]]
-why = "saga builds Rust and via builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs via's own lint, test and rule checks"
-
 [[files."scripts/check".7c3585a97d7b]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 
-[[files."scripts/check".848a841ec1c7]]
+[[files."scripts/check".b7b2958f923c]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".e97af8d77cda]]
+why = "saga builds Rust and via builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs via's own lint, test and rule checks"
+
+[[files."scripts/check".fe6110ffbffa]]
 why = "saga builds Rust and via builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"

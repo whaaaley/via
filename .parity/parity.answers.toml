@@ -249,17 +249,12 @@ why = "Each project's checks differ by what it builds and tests; the github func
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 
-[[files."scripts/check".47400acab4e1]]
+[[files."scripts/check".4aea90d7f823]]
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
 
 [[files."scripts/check".68ffd649d3e7]]
-why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
-verdict = "project"
-behavior = "scripts/check runs via's own lint, test and rule checks"
-
-[[files."scripts/check".d81d580d2be6]]
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs via's own lint, test and rule checks"
