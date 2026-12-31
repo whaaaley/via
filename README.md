@@ -210,17 +210,16 @@ The shell wrapper is [bench/wrapper.sh](bench/wrapper.sh), a script that transla
 Via and the wrapper each turn the same two flags into arguments for `grep`, run it on a three-line file and print the same lines.
 They take turns, for 200 runs each.
 Time is the wall time of one whole run, `grep` included.
-The median is 2.1 ms for via and 1.2 ms for the wrapper, so via costs about a millisecond more on each run.
-Both were measured on a busy machine, with a load average of 19, meaning about 19 programs were running or waiting to run.
-On a quiet machine both would be faster, so compare the two figures.
-Time and memory were measured on December 24, 2026, with via v0.5.0.
+The median is 1.9 ms for via and 1.1 ms for the wrapper, so via costs less than a millisecond more on each run.
+Time and memory were measured on December 30, 2026, with via v0.5.14.
 
 ### Memory
 
 <img src="assets/results-memory.svg" width="100%" alt="Peak memory of via and a shell wrapper running one grep">
 
 Memory is the peak of the largest process in one run, `grep` included, not the sum of every process in the run.
-The median is 4.0 MiB for via and 1.9 MiB for the wrapper.
+The median is 3.3 MiB for via and 1.9 MiB for the wrapper.
+On Linux, it is read with 2 MiB huge pages turned off, since one more or less would move a peak by 2 MiB.
 
 ### Size
 
