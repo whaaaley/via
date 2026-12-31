@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "charts": [
+    {
+      "file": "assets/results-time.svg",
+      "title": "Time to start one grep and finish, median",
+      "unit": "ms",
+      "date": "2026-12-30",
+      "computer": "Core i7-8700K, linux amd64",
+      "rows": [
+        {"name": "via", "version": "v0.5.14", "value": 1.919, "low": 1.707, "high": 3.167, "ours": true},
+        {"name": "shell wrapper", "version": "dash", "value": 1.093, "low": 0.993, "high": 1.508}
+      ]
+    },
+
+    {
+      "file": "assets/results-memory.svg",
+      "title": "Peak memory of the largest process, median",
+      "unit": "MiB",
+      "date": "2026-12-30",
+      "computer": "Core i7-8700K, linux amd64",
+      "rows": [
+        {"name": "via", "version": "v0.5.14", "value": 3.285, "low": 3.02, "high": 3.41, "ours": true},
+        {"name": "shell wrapper", "version": "dash", "value": 1.859, "low": 1.723, "high": 1.957}
+      ]
+    },
+
+    {
+      "file": "assets/results-size.svg",
+      "title": "Lines of code",
+      "unit": "lines",
+      "date": "2026-12-31",
+      "rows": [
+        {"name": "via", "value": 1504, "ours": true, "count": {"files": ["*.go"]}},
+        {"name": "skate", "version": "v1.1.0", "value": 407, "count": {"files": ["*.go"], "repository": "https://github.com/charmbracelet/skate"}}
+      ]
+    }
+  ]
+}

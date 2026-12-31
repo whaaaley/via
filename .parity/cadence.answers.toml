@@ -145,6 +145,11 @@ why = "Each project's benchmark times its own command, against the tools closest
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
+[[files."scripts/bench".430fa1725f85]]
+why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
+verdict = "project"
+behavior = "which programs scripts/bench builds and times"
+
 [[files."scripts/bench".75162098191e]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
@@ -165,7 +170,7 @@ why = "Each project's benchmark times its own command, against the tools closest
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
 
-[[files."scripts/bench".a136080eb874]]
+[[files."scripts/bench".c8207b2d279f]]
 why = "Each project's benchmark times its own command, against the tools closest to it, so the programs, versions and workload differ."
 verdict = "project"
 behavior = "which programs scripts/bench builds and times"
@@ -216,9 +221,3 @@ behavior = "which tools and rows scripts/compared tries"
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
-[files."scripts/loc.sh"]
-
-[[files."scripts/loc.sh".31d468183a91]]
-why = "Line 3 names each project's own code and the tools it is compared with."
-verdict = "project"
-behavior = "which code each project's size chart counts"

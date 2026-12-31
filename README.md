@@ -228,7 +228,7 @@ On Linux, it is read with 2 MiB huge pages turned off, since one more or less wo
 The chart counts the Go code of both, without tests, blanks, comments or generated code.
 Skate is smaller, since a database library does most of its work and the chart leaves libraries out.
 Via's count includes the 218 lines in `bench/` that measure it.
-`scripts/loc.sh` draws it again from the tracked files.
+[Stave](https://github.com/whaaaley/stave) draws the charts from `charts.json`, and `stave count` counts the lines again.
 
 ## Compared with others
 
@@ -312,12 +312,11 @@ assets/
   results-size.svg       the lines-of-code chart above
   results-time.svg       the time chart above
   results-memory.svg     the memory chart above
-results.json             the figures behind the time and memory charts
+charts.json              the numbers behind each chart, from which stave draws it
 scripts/
   bench                  times via against the shell wrapper in bench/
   compared               tests each row of the comparison table, on via and on the wrapper
   check                  runs the lint, test, rule and github checks
-  loc.sh                 draws results-size.svg, the lines-of-code chart
 .github/workflows/       the checks, and the release of main after them
 ```
 
@@ -328,14 +327,14 @@ scripts/
 Run each check from the repository's root:
 
 ```sh
-scripts/check lint       # gofmt, go vet on each system, exhaustive, dogtag, and the size chart
+scripts/check lint       # gofmt, go vet on each system, exhaustive, dogtag, and the charts
 scripts/check test       # go test ./...
 scripts/check cov        # go test -cover ./..., each package's share
 scripts/check decisions  # canon's rules in .canon/
 scripts/check github     # the page on GitHub, with gh
 ```
 
-When `lint` names `assets/results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+When `lint` names a chart, it no longer shows what `charts.json` says or how many lines the files have: `go run github.com/whaaaley/stave@v0.1.2 count` draws it again.
 [Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `scripts/check lint` runs it: `go run github.com/whaaaley/dogtag@v0.5.0`.
 The tests need no other program and build their files in a temporary folder, except those that load the files in `examples/`.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
