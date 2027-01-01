@@ -354,6 +354,8 @@ Cadence numbers the release from the Conventional Commits since the newest one: 
 Via is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which decodes `via.toml`.
 The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check lint` runs.
 
+[docs/ignored-errors.md](docs/ignored-errors.md) says why each error we pass over is safe.
+
 ## Unsupported
 
 These features were proposed and decided against:
