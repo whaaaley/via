@@ -96,8 +96,8 @@ func (p *piped) start(signals <-chan os.Signal) (running bool, code int, err err
 	if err := startPassing(signals, p.target); err != nil {
 		p.w.Close()
 		// The filter has nothing to read, and one that never reads its input would hold the refusal back for good.
-		_ = p.filter.Process.Kill() // it may have ended already
-		_ = p.filter.Wait()         // killed, so its status says nothing
+		_ = p.filter.Process.Kill()
+		_ = p.filter.Wait()
 		return false, 0, &StartError{Executable: p.target.Args[0], Err: err}
 	}
 	return true, 0, nil
