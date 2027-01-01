@@ -1,5 +1,6 @@
 #!/bin/sh
 # examples/search.toml written by hand as a shell wrapper, with the targets scripts/compared tries.
+set -eu
 fail() { echo "wrapper: $1" >&2; exit 2; }
 # Whether the first word is one of the rest.
 among() {

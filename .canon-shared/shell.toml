@@ -78,3 +78,35 @@ The two rules above read only what begins with a shell's `#!` line, so a helper 
 Start it with `#!/bin/sh` or `#!/usr/bin/env bash`, also when other scripts only source it.
 Decided on 2026-12-27.
 """
+
+# Before its first command, a script turns this on: `set -euo pipefail` in Bash, `set -eu` in plain sh. Files for another program pass, and so does a helper whose first remark says who sources it, since it runs under the settings of that script.
+[patterns.stops-at-an-error]
+regex = '\A(?:\z|[^#]|#[^!]|#![^\n]*\b(?:node|deno|bun|python3?|awk|gawk|make|perl|ruby)\b|#![^\n]*\n# Sourced by |#![^\n]*\bbash\b[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*set -euo pipefail(?:\s|\z)|#![^\n]*\b(?:da|k|z)?sh\b[^\n]*\n(?:[ \t]*(?:#[^\n]*)?\n)*set -eu(?:o pipefail)?(?:\s|\z))'
+hits = [
+  "#!/usr/bin/env bash\n# Runs one check by name.\nset -euo pipefail\ncd \"$1\"\n",
+  "#!/bin/sh\nset -eu\nmake\n",
+  "#!/bin/sh\n\nset -euo pipefail\nmake | tee log\n",
+  "#!/usr/bin/env bash\n# Sourced by the scripts that use the MacBook.\nmac=mac-ip\n",
+  "#!/usr/bin/env -S deno run\nconsole.log(1)\n",
+  "set -e\n",
+  "",
+]
+misses = [
+  "#!/usr/bin/env bash\ngh secret set TOKEN\necho \"Done!\"\n",
+  "#!/usr/bin/env bash\nset -e\nmake | tee log\n",
+  "#!/bin/bash\nset -uo pipefail\nmake\n",
+  "#!/bin/sh\ncd build\nset -eu\n",
+  "#!/bin/sh\n# set -eu would stop it here\nmake\n",
+]
+
+[[rule]]
+title = "A script stops at its first error"
+paths = ["**/{script}", "**/*.sh", "**/*.bash"]
+kind = "file"
+claims = [{ op = "matches", pattern = "stops-at-an-error", each = true }]
+why = """
+Without it a script goes on after a command failed, and says it is done: one that set our secrets printed "Done!" when none was set.
+Write `set -euo pipefail` in Bash, or `set -eu` in plain sh, above the first command. Where a failure is fine, say so at that command: `grep -q x file || true`.
+A helper that other scripts only source begins its first remark with "Sourced by".
+Decided on 2026-12-27.
+"""

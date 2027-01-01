@@ -73,3 +73,56 @@ A call whose error goes to _ fails without anybody hearing of it, such as a save
 Return the error, log it, or say in a remark why dropping it is safe: _ = os.Remove(path) // gone already is as good.
 Decided on 2026-12-31.
 """
+
+# The verb for an error that ends the arguments, on the line of the call.
+[patterns.error-not-wrapped]
+regex = 'fmt\.Errorf\([^\n]*%v[^\n%]*"[^\n]*, err\)'
+hits = ["return fmt.Errorf(\"read %s: %v\", path, err)"]
+misses = ["return fmt.Errorf(\"read %s: %w\", path, err)", "return fmt.Errorf(\"%v is no number\", value)", "return fmt.Errorf(\"%v: %w\", value, err)"]
+
+[[rule]]
+title = "An error is wrapped with %w"
+paths = ["**/*.go"]
+claims = [{ op = "not matches", pattern = "error-not-wrapped" }]
+why = """
+With %v only the text of an error goes on, so errors.Is no longer finds what failed below it.
+Write `fmt.Errorf("read %s: %w", path, err)`.
+Decided on 2026-12-27.
+"""
+
+# A sleep that the next line follows at once, with nothing said about it. One that ends a loop asks again, and one that ends a function or a case plays a slow program.
+[patterns.sleeps-then-looks]
+regex = '(?m)(?:\A|^[ \t]*(?:[^/\s\n][^\n]*)?\n)[ \t]*time\.Sleep\([^\n/]*\n\s*(?:[^}\scd]|c[^a]|ca[^s]|d[^e])'
+hits = ["\tstart()\n\ttime.Sleep(time.Second)\n\tcheck()\n", "\n\ttime.Sleep(time.Second)\n\n\tdone := seen()\n"]
+misses = [
+  "\tfor !ready() {\n\t\ttime.Sleep(time.Millisecond)\n\t}\n",
+  "\tcase \"hang\":\n\t\ttime.Sleep(time.Minute)\n\tcase \"stop\":\n",
+  "\tend()\n\t// The browser is gone before the answer.\n\ttime.Sleep(time.Second)\n\tanswer()\n",
+  "\ttime.Sleep(time.Second) // longer than the limit it has to keep\n\tcheck()\n",
+]
+
+[[rule]]
+title = "No Go test sleeps and then looks"
+paths = ["**/*_test.go"]
+claims = [{ op = "not matches", pattern = "sleeps-then-looks" }]
+why = """
+A test that sleeps and then looks is slow on a fast computer and wrong on a busy one.
+Wait for the thing itself: a channel, a WaitGroup, synctest, or a loop that asks again until a limit. Where time has to pass, say why in a remark beside the sleep.
+Decided on 2026-12-27.
+"""
+
+# The word at the start of a remark.
+[patterns.unfinished-in-go]
+regex = '(?:^|[^:\w"\x27`])(?://|/\*)[ \t]*(?:TODO|FIXME|HACK|XXX)\b'
+hits = ["// TODO: save this on the server\n", "call() // FIXME\n", "/* HACK */\n"]
+misses = ["// A todo list for the reader\n", "todo := '// TODO'\n", "https://TODO\n"]
+
+[[rule]]
+title = "Unfinished work in Go is an issue, not a remark"
+paths = ["**/*.go"]
+claims = [{ op = "not matches", pattern = "unfinished-in-go" }]
+why = """
+Nobody reads a remark to see what is left to do, and it stays long after it was done.
+Write an issue that says it, and delete the remark.
+Decided on 2026-12-27.
+"""
