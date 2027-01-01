@@ -209,6 +209,7 @@ via --config examples/search.toml grep --ignore-case -- argv src
 The shell wrapper is [bench/wrapper.sh](bench/wrapper.sh), a script that translates the same flags by hand, run here by dash.
 Via and the wrapper each turn the same two flags into arguments for `grep`, run it on a three-line file and print the same lines.
 They take turns, for 200 runs each.
+
 Time is the wall time of one whole run, `grep` included.
 The median is 1.9 ms for via and 1.1 ms for the wrapper, so via costs less than a millisecond more on each run.
 Time and memory were measured on December 30, 2026, with via v0.5.14.
@@ -336,6 +337,7 @@ scripts/check github     # the page on GitHub, with gh
 
 When `lint` names a chart, it no longer shows what `charts.json` says or how many lines the files have: `go run github.com/whaaaley/stave@v0.1.2 count` draws it again.
 [Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `scripts/check lint` runs it: `go run github.com/whaaaley/dogtag@v0.5.0`.
+
 The tests need no other program and build their files in a temporary folder, except those that load the files in `examples/`.
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
@@ -344,6 +346,7 @@ A GitHub page passes with a description of 115 to 140 characters, a website, at 
 Each push to `main` runs `.github/workflows/release.yaml`.
 Once the checks pass, it releases via with [cadence](https://github.com/whaaaley/cadence), a separate tool that numbers and publishes releases.
 The workflow names the version of cadence to run.
+
 Cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
 
 ## Code style
