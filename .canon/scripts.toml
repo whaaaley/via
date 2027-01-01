@@ -53,6 +53,16 @@ One shape across scripts lets a reader skim any of them the same way.
 """
 
 [[rule]]
+title = "A script's name has no ending"
+paths = ["scripts/**/*.sh"]
+kind = "file"
+forbidden = true
+why = """
+Every command in scripts/ is called by a plain name, such as scripts/check, and the rules on how one is written go by these names.
+Drop the .sh, and name the script in the paths of the rule above.
+"""
+
+[[rule]]
 title = ".github holds only YAML workflows"
 paths = [".github/**", "!.github/workflows/*.yaml"]
 kind = "file"

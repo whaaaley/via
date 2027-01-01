@@ -5,6 +5,11 @@
 why = "The other side keeps .sh scripts, so its rule covers them too. This side has none, and canon refuses a path that matches no file."
 verdict = "project"
 behavior = "canon check would fail, since the rule would name a path that matches no file."
+
+[[files.".canon/scripts.toml".d2071cf3a509]]
+why = "canon still has a script that ends in .sh, and none is left here, so a new one is refused"
+verdict = "project"
+behavior = "a script added as .sh would escape the rule on how shell scripts are written"
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".0729695b5ce0]]
