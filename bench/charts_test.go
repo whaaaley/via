@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io/fs"
 	"strings"
 	"testing"
 )
@@ -46,8 +47,17 @@ func TestProcessorIsNamedShort(t *testing.T) {
 		{"model name\t: AMD Ryzen 9 7950X\n", "AMD Ryzen 9 7950X"},
 		{"", "unknown processor"},
 	} {
-		if got := processor(test.text); got != test.want {
-			t.Errorf("got %q, want %q", got, test.want)
+		if got, err := processor([]byte(test.text), nil); err != nil || got != test.want {
+			t.Errorf("got %q, %v, want %q", got, err, test.want)
 		}
+	}
+}
+
+func TestOnlyAMissingFileLeavesTheProcessorUnknown(t *testing.T) {
+	if got, err := processor(nil, fs.ErrNotExist); err != nil || got != "unknown processor" {
+		t.Errorf("without the file: got %q, %v", got, err)
+	}
+	if got, err := processor(nil, fs.ErrPermission); err != fs.ErrPermission || got != "" {
+		t.Errorf("with one it may not read: got %q, %v", got, err)
 	}
 }

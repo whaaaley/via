@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 )
@@ -58,15 +60,18 @@ func peakLines(tool string, kib []float64) string {
 	return lines.String()
 }
 
-// processor gives the short name of the one in /proc/cpuinfo, such as Core i7-8700K.
-func processor(cpuinfo string) string {
-	for line := range strings.Lines(cpuinfo) {
+// processor gives the short name of the one in /proc/cpuinfo, such as Core i7-8700K. Only Linux has the file, so elsewhere it stays unknown, to be written by hand.
+func processor(cpuinfo []byte, err error) (string, error) {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return "", err
+	}
+	for line := range strings.Lines(string(cpuinfo)) {
 		key, name, _ := strings.Cut(line, ":")
 		if strings.TrimSpace(key) != "model name" {
 			continue
 		}
 		name, _, _ = strings.Cut(strings.NewReplacer("Intel(R) ", "", "(R)", "", "(TM)", "").Replace(name), " CPU")
-		return strings.TrimSpace(name)
+		return strings.TrimSpace(name), nil
 	}
-	return "unknown processor"
+	return "unknown processor", nil
 }

@@ -31,7 +31,7 @@
       "unit": "lines",
       "date": "2026-12-31",
       "rows": [
-        {"name": "via", "value": 1504, "ours": true, "count": {"files": ["*.go"]}},
+        {"name": "via", "value": 1507, "ours": true, "count": {"files": ["*.go"]}},
         {"name": "skate", "version": "v1.1.0", "value": 407, "count": {"files": ["*.go"], "repository": "https://github.com/charmbracelet/skate"}}
       ]
     }

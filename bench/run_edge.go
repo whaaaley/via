@@ -1,8 +1,6 @@
 package main
 
 import (
-	"errors"
-	"io/fs"
 	"os"
 	"os/exec"
 	"runtime"
@@ -46,12 +44,11 @@ func dateCharts(charts []string, rows []*row) error {
 	if err != nil {
 		return err
 	}
-	// Only Linux has the file. Elsewhere the processor stays unknown, to be written by hand.
-	cpuinfo, err := os.ReadFile("/proc/cpuinfo")
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+	name, err := processor(os.ReadFile("/proc/cpuinfo"))
+	if err != nil {
 		return err
 	}
-	computer := processor(string(cpuinfo)) + ", " + runtime.GOOS + " " + runtime.GOARCH
+	computer := name + ", " + runtime.GOOS + " " + runtime.GOARCH
 	text, err = dated(text, charts, time.Now().Format(time.DateOnly), computer, rows)
 	if err != nil {
 		return err
