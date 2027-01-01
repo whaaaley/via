@@ -73,7 +73,7 @@ Decided on 2026-12-29.
 [[rule]]
 title = "The README's project structure is what is there"
 paths = ["README.md"]
-tree = { within = '(?s)\n## Project structure\n.*?\n```\w*\n(.*?)\n```', omit = ["**/.*", "**/*.json", "**/*.lock", "**/*.md", "**/*.toml", "**/*.yaml", "**/*.config.ts", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.fixture.ts", "**/*_test.go", "*.mod", "*.sum", "*.txt", "lint.*.ts", "LICENSE", "LICENSE-*"] }
+tree = { within = '(?s)\n## Project structure\n.*?\n```\w*\n(.*?)\n```', omit = ["**/.*", "**/*.json", "**/*.lock", "**/*.md", "**/*.toml", "**/*.yaml", "**/*.config.ts", "**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.fixture.ts", "**/*_test.go", "*.mod", "*.sum", "*.txt", "lintRpc.ts", "lintShared.ts", "LICENSE", "LICENSE-*"] }
 why = """
 A reader looks for a file where the README says it is, and a wrong line sends them astray.
 Take out what is gone, and write in what is new. A folder with nothing below it stands for all in it, and <name>/ for each folder there.
