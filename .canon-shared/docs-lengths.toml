@@ -4,9 +4,9 @@ version = 4
 
 # Canon can't tell code from text, so an example counts as well. An empty line in it ends the block, and so does the next point of a list.
 [patterns.long-block]
-regex = '(?:(?:[^\s|#`*+-]\S*|[*+-]\S+)(?:[ \t]+|\n[ \t]*)){61}'
+regex = '(?:(?:[^\s|#`*+0-9-]\S*|[*+-]\S+|[0-9]+(?:[^\s0-9.)]\S*|[.)]\S+)?|[0-9]{3,}[.)])(?:[ \t]+|\n[ \t]*)){61}'
 hits = ["a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
-misses = ["- a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n- a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n- a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n", "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n", "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n\na a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
+misses = ["2. a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n2. a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n", "- a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n- a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n- a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a\n", "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n", "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n\na a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
 
 # A table is looked up and not read, so its rows count for nothing here.
 [patterns.long-section]
@@ -14,14 +14,15 @@ regex = '(?:[^\s#|]\S*\s+){301}'
 hits = ["a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
 misses = ["| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n| a | a |\n", "# One\n\na a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n\n# Two\n\na a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a \n"]
 
+# An empty line between two points keeps them in one list, and a line of text ends it.
 [patterns.long-list]
-regex = '(?:^(?:[-*]|[0-9]+\.) [^\n]*\n(?:[ ]+[^\n]*\n)*){10}'
-hits = ["- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n", "1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n"]
-misses = ["- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n", "- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n"]
+regex = '(?:^(?:[-*+]|[0-9]+[.)]) [^\n]*\n(?:[ ]+[^\n]*\n|\n)*){10}'
+hits = ["- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n", "1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n1. a\n   b\n", "1) a\n1) a\n1) a\n1) a\n1) a\n1) a\n1) a\n1) a\n1) a\n1) a\n", "- a\n\n- a\n\n- a\n\n- a\n\n- a\n\n- a\n\n- a\n\n- a\n\n- a\n\n- a\n\n"]
+misses = ["- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n", "- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n\nb\n\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n- a\n"]
 
 [[rule]]
 title = "No page has a long block of text"
-paths = ["docs/*.md"]
+paths = ["docs/*.md", "**/services/docs/*.md"]
 claims = [{ op = "not matches", pattern = "long-block" }]
 why = """
 Nobody reads more than about 60 words in one go. Split it with an empty line, a list or a heading, or drop what no reader would miss.
@@ -29,7 +30,7 @@ Nobody reads more than about 60 words in one go. Split it with an empty line, a 
 
 [[rule]]
 title = "No part of a page is long"
-paths = ["docs/*.md"]
+paths = ["docs/*.md", "**/services/docs/*.md"]
 claims = [{ op = "not matches", pattern = "long-section" }]
 why = """
 A reader looks for a heading and reads only what stands under it, so at most 300 words stand there. Give the second half a heading of its own, or move it to its own page.
@@ -37,7 +38,7 @@ A reader looks for a heading and reads only what stands under it, so at most 300
 
 [[rule]]
 title = "No list is long"
-paths = ["docs/*.md"]
+paths = ["docs/*.md", "**/services/docs/*.md"]
 claims = [{ op = "not matches", pattern = "long-list" }]
 why = """
 A list of more than nine items is a table, or two lists with a line above each that says what it holds.
