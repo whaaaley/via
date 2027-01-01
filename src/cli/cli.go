@@ -209,6 +209,7 @@ var oneLine = strings.NewReplacer("\n", `\n`, "\r", `\r`)
 // refuse keeps the reason and the next: line to one line each, whatever a name, path or argument in them holds.
 // A failed write is dropped, since no stream is left to report it on, and the exit code still says via refused.
 func refuse(env Env, reason, next string) int {
+	// No stream is left to report a failed write on.
 	_ = write(env.Stderr, oneLine.Replace(reason)+"\nnext: "+oneLine.Replace(next)+"\n")
 	return 2
 }

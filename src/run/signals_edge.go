@@ -55,7 +55,7 @@ func startPassing(signals <-chan os.Signal, target *exec.Cmd) error {
 	}
 	for s := arrived(signals); s != nil; s = arrived(signals) {
 		if forwards(s == syscall.SIGINT, false) {
-			_ = target.Process.Signal(s)
+			_ = target.Process.Signal(s) // it may have ended already
 		}
 	}
 	return nil
@@ -83,6 +83,6 @@ func waitPassing(signals <-chan os.Signal, commands ...*exec.Cmd) error {
 func abandon(s os.Signal, filter *exec.Cmd, input io.Closer, signals <-chan os.Signal) int {
 	pass(s, filter.Process)
 	input.Close()
-	_ = waitPassing(signals, filter)
+	_ = waitPassing(signals, filter) // the signal decides the status
 	return signalCode(s)
 }
